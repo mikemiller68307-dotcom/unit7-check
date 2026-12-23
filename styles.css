@@ -1146,3 +1146,9 @@ select.text-input { appearance: auto; }
   background: rgba(0, 255, 102, 0.06);
 }
 .ai-result.ai-supported strong { color: var(--c-source); }
+
+.filter-chip:disabled {
+  opacity: 0.42;
+  cursor: default;
+  pointer-events: none;
+}

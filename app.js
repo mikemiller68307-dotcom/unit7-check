@@ -743,13 +743,20 @@
     parts.push(vagueAbsCount + " " + (lang === "de" ? "vage/starke Behauptungen" : "vague/absolute claims"));
     const headline = parts.join(" · ");
 
-    const filtered = result.statements.filter(function (s) {
-      if (filter === "contradicted") return combinedStatus(s).status === "contradicted";
-      if (filter === "unsourced") return isUnverified(s);
-      if (filter === "source") return s.flags.indexOf("source_cited") !== -1;
-      if (filter === "vague_abs") return s.flags.indexOf("vague_phrasing") !== -1 || s.flags.indexOf("absolute_claim") !== -1;
+    let activeFilter = filter;
+    function matchesFilter(s, f) {
+      if (f === "contradicted") return combinedStatus(s).status === "contradicted";
+      if (f === "unsourced") return isUnverified(s);
+      if (f === "source") return s.flags.indexOf("source_cited") !== -1;
+      if (f === "vague_abs") return s.flags.indexOf("vague_phrasing") !== -1 || s.flags.indexOf("absolute_claim") !== -1;
       return true;
-    });
+    }
+    let filtered = result.statements.filter(function (s) { return matchesFilter(s, activeFilter); });
+    if (activeFilter !== "all" && filtered.length === 0 && result.statements.length > 0) {
+      activeFilter = "all";
+      currentCheck.filter = "all";
+      filtered = result.statements;
+    }
 
     const cardsHtml = filtered.map(function (stmt) {
       const rev = reviews[stmt.id] || { verdict: "open", note: "" };
@@ -817,11 +824,11 @@
         : '    <div class="stat-box"><div class="stat-num c-vague">' + vagueAbsCount + '</div><div class="stat-label">' + escapeHtml(t("statVagueAbs")) + "</div></div>",
       "  </div>",
       '  <div class="filter-bar">',
-      '    <button type="button" class="filter-chip ' + (filter === "all" ? "active" : "") + '" data-filter="all">' + escapeHtml(t("filterAll")) + " (" + sum.total + ")</button>",
-      wikiUsed ? '    <button type="button" class="filter-chip ' + (filter === "contradicted" ? "active" : "") + '" data-filter="contradicted">' + escapeHtml(t("filterContradicted")) + " (" + contradictedCount + ")</button>" : "",
-      '    <button type="button" class="filter-chip ' + (filter === "unsourced" ? "active" : "") + '" data-filter="unsourced">' + escapeHtml(t("filterUnverified")) + " (" + unverifiedTotal + ")</button>",
-      '    <button type="button" class="filter-chip ' + (filter === "source" ? "active" : "") + '" data-filter="source">' + escapeHtml(t("filterSource")) + " (" + sum.withSource + ")</button>",
-      '    <button type="button" class="filter-chip ' + (filter === "vague_abs" ? "active" : "") + '" data-filter="vague_abs">' + escapeHtml(t("filterVagueAbs")) + " (" + vagueAbsCount + ")</button>",
+      '    <button type="button" class="filter-chip ' + (activeFilter === "all" ? "active" : "") + '" data-filter="all">' + escapeHtml(t("filterAll")) + " (" + sum.total + ")</button>",
+      wikiUsed ? '    <button type="button" class="filter-chip ' + (activeFilter === "contradicted" ? "active" : "") + '" data-filter="contradicted"' + (contradictedCount === 0 ? " disabled" : "") + '>' + escapeHtml(t("filterContradicted")) + " (" + contradictedCount + ")</button>" : "",
+      '    <button type="button" class="filter-chip ' + (activeFilter === "unsourced" ? "active" : "") + '" data-filter="unsourced"' + (unverifiedTotal === 0 ? " disabled" : "") + '>' + escapeHtml(t("filterUnverified")) + " (" + unverifiedTotal + ")</button>",
+      '    <button type="button" class="filter-chip ' + (activeFilter === "source" ? "active" : "") + '" data-filter="source"' + (sum.withSource === 0 ? " disabled" : "") + '>' + escapeHtml(t("filterSource")) + " (" + sum.withSource + ")</button>",
+      '    <button type="button" class="filter-chip ' + (activeFilter === "vague_abs" ? "active" : "") + '" data-filter="vague_abs"' + (vagueAbsCount === 0 ? " disabled" : "") + '>' + escapeHtml(t("filterVagueAbs")) + " (" + vagueAbsCount + ")</button>",
       "  </div>",
       loadAiSettings().key && !aiConfigured() ? '  <div class="action-row" style="margin-top:10px;"><button type="button" class="btn-secondary" id="btnAiRunManual">✦ ' + escapeHtml(t("aiRunBtn")) + "</button></div>" : "",
       "</div>",
