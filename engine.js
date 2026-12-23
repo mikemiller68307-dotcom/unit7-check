@@ -177,6 +177,14 @@
     };
   }
 
+  function isQuestionOrMeta(text) {
+    const s = String(text || "").trim();
+    if (/\?["'“”]?$/.test(s)) return true;
+    if (/^(hallo|hi|hey|guten (tag|morgen|abend)|hello|thanks|thank you|danke|servus|moin)\b/i.test(s) && s.length < 60) return true;
+    if (/^(hier (ist|sind|kommt)|im folgenden|zusammenfassung|zusammengefasst|fazit|kurz gesagt|here (is|are)|in summary|to summari[sz]e|in short|tl;dr)\b/i.test(s) && s.length < 90) return true;
+    return false;
+  }
+
   function analyzeStatement(text, index) {
     const citations = extractCitationsFromText(text);
     const hasSource = citations.all.length > 0;
@@ -206,10 +214,12 @@
     }
 
     if (flags.length === 0) {
-      flags.push("neutral");
+      // Honest label: a declarative sentence without a source is an unverified claim,
+      // never "neutral". Only questions / greetings / meta lines are "question_note".
+      flags.push(isQuestionOrMeta(text) ? "question_note" : "unverified_claim");
     }
 
-    let primaryStatus = "neutral";
+    let primaryStatus = flags.includes("question_note") ? "question_note" : "unverified_claim";
     if (flags.includes("unsourced_fact")) primaryStatus = "unsourced_fact";
     else if (flags.includes("absolute_claim")) primaryStatus = "absolute_claim";
     else if (flags.includes("vague_phrasing")) primaryStatus = "vague_phrasing";
@@ -242,7 +252,8 @@
     const unsourcedFacts = statements.filter((s) => s.flags.includes("unsourced_fact")).length;
     const absoluteClaims = statements.filter((s) => s.flags.includes("absolute_claim")).length;
     const vagueClaims = statements.filter((s) => s.flags.includes("vague_phrasing")).length;
-    const neutralCount = statements.filter((s) => s.flags.includes("neutral")).length;
+    const neutralCount = statements.filter((s) => s.flags.includes("question_note")).length;
+    const unverifiedCount = statements.filter((s) => s.flags.includes("unverified_claim")).length;
     const flaggedTotal = statements.filter((s) =>
       s.flags.includes("unsourced_fact") ||
       s.flags.includes("absolute_claim") ||
@@ -261,6 +272,7 @@
         vagueClaims,
         flaggedTotal,
         neutralCount,
+        unverifiedCount,
         sourceCount: sources.all.length,
         suspiciousUrlCount: sources.suspiciousUrls.length
       }
@@ -444,12 +456,13 @@
   }
 
   return {
-    VERSION: "1.0.0",
+    VERSION: "2.0.0",
     splitStatements,
     auditUrl,
     extractCitationsFromText,
     extractNumericTokens,
     analyzeText,
-    compareTexts
+    compareTexts,
+    isQuestionOrMeta
   };
 });

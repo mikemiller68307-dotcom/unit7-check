@@ -1,9 +1,10 @@
-const CACHE_NAME = "unit7-check-v1.0.0";
+const CACHE_NAME = "unit7-check-v2";
 const ASSETS = [
   "./",
   "./index.html",
   "./styles.css",
   "./engine.js",
+  "./factcheck.js",
   "./app.js",
   "./manifest.webmanifest",
   "./icons/icon-192.png",
@@ -42,6 +43,10 @@ self.addEventListener("fetch", (event) => {
           return response;
         })
         .catch(() => cached);
+      // Network-first for HTML/JS/CSS so updates (e.g. on iPhone) show up right after reload;
+      // fall back to cache when offline.
+      const isCore = event.request.mode === "navigate" || /\.(?:html|js|css|webmanifest)$/.test(url.pathname) || url.pathname.endsWith("/");
+      if (isCore) return fetchPromise.then((r) => r || cached);
       return cached || fetchPromise;
     })
   );

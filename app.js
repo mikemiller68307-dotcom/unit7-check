@@ -3,8 +3,11 @@
   "use strict";
 
   const Engine = window.Unit7Engine;
+  const FactCheck = window.Unit7FactCheck;
   const STORAGE_KEY = "unit7_check_history_v1";
   const LANG_KEY = "unit7_check_lang_v1";
+  const LIVE_KEY = "unit7_check_live_wiki_v2";
+  const AI_KEY = "unit7_check_ai_settings_v2";
 
   const I18N = {
     de: {
@@ -61,9 +64,46 @@
       flagUnsourced: "Unbelegte Faktenbehauptung",
       flagAbsolute: "Starke Verallgemeinerung",
       flagVague: "Vage Formulierung",
-      flagNeutral: "Kontext / Neutral",
+      flagNeutral: "Frage / Hinweis",
+      flagUnverified: "Ungeprüfte Behauptung",
+      wikiContradicted: "Widerspruch zu Wikipedia",
+      wikiSupported: "Durch Wikipedia-Auszug gestützt",
+      wikiContext: "Wikipedia-Kontext zum Nachprüfen",
+      wikiPending: "Wikipedia wird abgefragt …",
+      wikiUnavailable: "Wikipedia gerade nicht erreichbar — nur lokale Prüfung.",
+      wikiNotFound: "Kein passender Wikipedia-Artikel gefunden.",
+      wikiDiffers: "Die Wikipedia-Beschreibungen von Subjekt und Begriff unterscheiden sich — bitte selbst vergleichen.",
+      wikiYearMissing: "Die genannte Jahreszahl taucht im Wikipedia-Artikel nicht auf — bitte selbst prüfen.",
+      wikiSource: "Wikipedia",
+      liveToggle: "Live-Faktencheck (Wikipedia · 0 €)",
+      liveOffline: "Offline — Wikipedia-Check pausiert, nur lokale Prüfung.",
+      livePrivacy: "Sendet nur die Suchbegriffe der Aussagen an Wikipedia.",
+      statContradicted: "Widerspruch (Wikipedia)",
+      statSupported: "Durch Wikipedia gestützt",
+      statUnverified: "Ungeprüft / ohne Beleg",
+      filterContradicted: "Widerspruch",
+      filterUnverified: "Ungeprüft",
+      aiTitle: "KI-Check (optional)",
+      aiDesc: "Nicht nötig: Der Wikipedia-Live-Check funktioniert sofort für 0 €. Wer möchte, kann zusätzlich einen eigenen kostenlosen API-Schlüssel von Groq oder OpenRouter hinterlegen. Er bleibt nur auf diesem Gerät (localStorage).",
+      aiProvider: "Anbieter",
+      aiKey: "Eigener API-Schlüssel",
+      aiModel: "Modell",
+      aiEnable: "KI-Tiefenprüfung beim Prüfen mitlaufen lassen",
+      aiSave: "Speichern",
+      aiDelete: "Löschen",
+      aiSaved: "Gespeichert — nur auf diesem Gerät.",
+      aiDeleted: "Schlüssel gelöscht.",
+      aiNoKey: "Bitte zuerst einen API-Schlüssel eintragen.",
+      aiLabel: "KI-Tiefenprüfung",
+      aiSupported: "laut KI gestützt",
+      aiContradicted: "laut KI widersprochen",
+      aiUncertain: "laut KI unklar",
+      aiError: "KI-Check fehlgeschlagen",
+      aiPending: "KI-Tiefenprüfung läuft …",
+      aiRunBtn: "KI-Tiefenprüfung",
 
       statTotal: "Aussagen geprüft",
+      statTotalOne: "Aussage geprüft",
       statWithSource: "Mit Quelle",
       statUnsourced: "Fakten ohne Beleg",
       statVagueAbs: "Vage / stark",
@@ -185,9 +225,46 @@
       flagUnsourced: "Unsourced factual claim",
       flagAbsolute: "Absolute claim",
       flagVague: "Vague phrasing",
-      flagNeutral: "Context / Neutral",
+      flagNeutral: "Question / Note",
+      flagUnverified: "Unverified claim",
+      wikiContradicted: "Contradicts Wikipedia",
+      wikiSupported: "Supported by Wikipedia excerpt",
+      wikiContext: "Wikipedia context to verify",
+      wikiPending: "Checking Wikipedia …",
+      wikiUnavailable: "Wikipedia is currently unreachable — local check only.",
+      wikiNotFound: "No matching Wikipedia article found.",
+      wikiDiffers: "The Wikipedia descriptions of subject and term differ — please compare them yourself.",
+      wikiYearMissing: "The stated year does not appear in the Wikipedia article — please check yourself.",
+      wikiSource: "Wikipedia",
+      liveToggle: "Live fact-check (Wikipedia · €0)",
+      liveOffline: "Offline — Wikipedia check paused, local check only.",
+      livePrivacy: "Only the search terms of the statements are sent to Wikipedia.",
+      statContradicted: "Contradicted (Wikipedia)",
+      statSupported: "Supported by Wikipedia",
+      statUnverified: "Unverified / unsourced",
+      filterContradicted: "Contradiction",
+      filterUnverified: "Unverified",
+      aiTitle: "AI check (optional)",
+      aiDesc: "Not required: the Wikipedia live check works out of the box for €0. If you like, you can add your own free Groq or OpenRouter API key. It stays only on this device (localStorage).",
+      aiProvider: "Provider",
+      aiKey: "Your own API key",
+      aiModel: "Model",
+      aiEnable: "Run AI deep check together with Check",
+      aiSave: "Save",
+      aiDelete: "Delete",
+      aiSaved: "Saved — only on this device.",
+      aiDeleted: "Key deleted.",
+      aiNoKey: "Please enter an API key first.",
+      aiLabel: "AI deep check",
+      aiSupported: "AI: supported",
+      aiContradicted: "AI: contradicted",
+      aiUncertain: "AI: uncertain",
+      aiError: "AI check failed",
+      aiPending: "AI deep check running …",
+      aiRunBtn: "AI deep check",
 
       statTotal: "Statements checked",
+      statTotalOne: "Statement checked",
       statWithSource: "With source",
       statUnsourced: "Unsourced facts",
       statVagueAbs: "Vague / absolute",
@@ -294,6 +371,11 @@
   let currentSources = null;
   let deferredInstallPrompt = null;
 
+  function pluralStatements(n, l) {
+    if (l === "de") return n + (n === 1 ? " Aussage geprüft" : " Aussagen geprüft");
+    return n + (n === 1 ? " statement checked" : " statements checked");
+  }
+
   function t(key) {
     return (I18N[lang] && I18N[lang][key]) || I18N.de[key] || key;
   }
@@ -394,6 +476,8 @@
       case "unsourced_fact": return { text: t("flagUnsourced"), cls: "pill-unsourced" };
       case "absolute_claim": return { text: t("flagAbsolute"), cls: "pill-absolute" };
       case "vague_phrasing": return { text: t("flagVague"), cls: "pill-vague" };
+      case "unverified_claim": return { text: t("flagUnverified"), cls: "pill-unverified" };
+      case "question_note": return { text: t("flagNeutral"), cls: "pill-neutral" };
       default: return { text: t("flagNeutral"), cls: "pill-neutral" };
     }
   }
@@ -410,6 +494,133 @@
     return t("reasonDetected") + " " + parts.join(" · ") + suffix;
   }
 
+  // ---------- v2: Wikipedia live fact-check + optional AI ----------
+  let checkRunId = 0;
+
+  function liveEnabled() {
+    const el = document.getElementById("toggleLiveCheck");
+    return !!(el && el.checked);
+  }
+
+  function updateLiveStatus() {
+    const el = document.getElementById("liveStatus");
+    if (!el) return;
+    if (typeof navigator.onLine === "boolean" && !navigator.onLine) el.textContent = t("liveOffline");
+    else el.textContent = liveEnabled() ? t("livePrivacy") : "";
+  }
+
+  function loadAiSettings() {
+    try { return JSON.parse(localStorage.getItem(AI_KEY) || "{}") || {}; } catch (e) { return {}; }
+  }
+
+  function aiConfigured() {
+    const a = loadAiSettings();
+    return !!(a.key && a.enabled);
+  }
+
+  function wikiLangFor(text) {
+    // Use the UI language, but switch if the text is clearly in the other language.
+    const de = (text.match(/\b(der|die|das|und|ist|nicht|ein|eine|mit|für|wurde|liegt)\b/gi) || []).length;
+    const en = (text.match(/\b(the|and|is|not|a|an|with|for|was|of|in)\b/gi) || []).length;
+    if (lang === "de" && en > de + 1) return "en";
+    if (lang === "en" && de > en + 1) return "de";
+    return lang;
+  }
+
+  async function runLiveChecks(runId) {
+    if (!currentCheck) return;
+    const stmts = currentCheck.result.statements;
+    const wl = wikiLangFor(currentCheck.text);
+    currentCheck.wikiLang = wl;
+    const queue = stmts.filter(function (s) { return s.flags.indexOf("question_note") === -1; });
+    queue.forEach(function (s) { currentCheck.wiki[s.id] = { status: "pending" }; });
+    renderCheckResults();
+    let idx = 0;
+    async function worker() {
+      while (idx < queue.length) {
+        const s = queue[idx++];
+        const r = await FactCheck.wikipediaFactCheck(s.text, wl);
+        if (runId !== checkRunId || !currentCheck) return;
+        currentCheck.wiki[s.id] = r;
+        renderCheckResults();
+      }
+    }
+    await Promise.all([worker(), worker()]);
+  }
+
+  async function runAiCheck(runId) {
+    if (!currentCheck || !FactCheck) return;
+    const a = loadAiSettings();
+    if (!a.key) { showToast(t("aiNoKey")); return; }
+    const stmts = currentCheck.result.statements.filter(function (s) { return s.flags.indexOf("question_note") === -1; }).slice(0, 40);
+    currentCheck.ai = { pending: true, results: {} };
+    renderCheckResults();
+    try {
+      const out = await FactCheck.aiFactCheck(stmts.map(function (s) { return s.text; }), lang, a);
+      if (runId !== checkRunId || !currentCheck) return;
+      const mapped = {};
+      stmts.forEach(function (s, i) { if (out.results[i + 1]) mapped[s.id] = out.results[i + 1]; });
+      currentCheck.ai = { pending: false, results: mapped, model: out.model, provider: out.provider };
+    } catch (e) {
+      if (runId !== checkRunId || !currentCheck) return;
+      currentCheck.ai = { pending: false, error: String(e && e.message || e), results: {} };
+    }
+    renderCheckResults();
+  }
+
+  function wikiState(stmt) {
+    if (!currentCheck || !currentCheck.wiki) return null;
+    return currentCheck.wiki[stmt.id] || null;
+  }
+
+  function isUnverified(stmt) {
+    const w = wikiState(stmt);
+    if (w && (w.status === "supported" || w.status === "contradicted")) return false;
+    if (stmt.flags.indexOf("question_note") !== -1) return false;
+    return stmt.flags.indexOf("source_cited") === -1;
+  }
+
+  function renderWikiBox(stmt) {
+    const w = wikiState(stmt);
+    if (!w) return "";
+    if (w.status === "skipped") return "";
+    if (w.status === "pending") return '<div class="wiki-box wiki-pending"><div class="wiki-head">' + escapeHtml(t("wikiPending")) + "</div></div>";
+    if (w.status === "unavailable") return '<div class="wiki-box wiki-pending"><div class="wiki-head">' + escapeHtml(t("wikiUnavailable")) + "</div></div>";
+    const ev = w.evidence || [];
+    if (w.status === "not_found" || !ev.length) return '<div class="wiki-box wiki-pending"><div class="wiki-head">' + escapeHtml(t("wikiNotFound")) + "</div></div>";
+    let head, cls;
+    if (w.status === "contradicted") { head = "✕ " + t("wikiContradicted"); cls = "wiki-contradicted"; }
+    else if (w.status === "supported") { head = "✓ " + t("wikiSupported"); cls = "wiki-supported"; }
+    else { head = "ℹ " + t("wikiContext"); cls = "wiki-context"; }
+    const notes = [];
+    if (w.status === "contradicted" && w.foundCountries && w.foundCountries.length) {
+      notes.push(lang === "de"
+        ? "Behauptet: " + w.claimedCountry + " · Wikipedia nennt: " + w.foundCountries.join(", ")
+        : "Claimed: " + w.claimedCountry + " · Wikipedia says: " + w.foundCountries.join(", "));
+    }
+    if (w.definitionDiffers && w.status === "context") notes.push(t("wikiDiffers"));
+    if (w.kind === "year" && w.yearFound === false) notes.push(t("wikiYearMissing"));
+    const quotes = ev.map(function (e) {
+      return '<blockquote class="wiki-quote">„' + escapeHtml(e.quote) + '“<cite>— <a href="' + escapeHtml(e.url) + '" target="_blank" rel="noopener noreferrer">' +
+        escapeHtml(t("wikiSource")) + ": " + escapeHtml(e.title) + " ↗</a></cite></blockquote>";
+    }).join("");
+    return '<div class="wiki-box ' + cls + '"><div class="wiki-head">' + escapeHtml(head) + "</div>" +
+      notes.map(function (n) { return '<p class="wiki-note">' + escapeHtml(n) + "</p>"; }).join("") +
+      '<div class="wiki-evidence' + (ev.length > 1 ? " two" : "") + '">' + quotes + "</div></div>";
+  }
+
+  function renderAiBox(stmt) {
+    if (!currentCheck || !currentCheck.ai) return "";
+    const ai = currentCheck.ai;
+    if (ai.pending) return '<div class="ai-result">' + escapeHtml(t("aiPending")) + "</div>";
+    if (ai.error) return '<div class="ai-result">' + escapeHtml(t("aiError")) + " (" + escapeHtml(ai.error) + ")</div>";
+    const r = ai.results[stmt.id];
+    if (!r) return "";
+    const label = r.verdict === "supported" ? t("aiSupported") : r.verdict === "contradicted" ? t("aiContradicted") : t("aiUncertain");
+    return '<div class="ai-result"><strong>' + escapeHtml(t("aiLabel")) + " · " + escapeHtml(label) + ":</strong> " + escapeHtml(r.reason) +
+      ' <span class="muted">(' + escapeHtml(ai.provider + " / " + ai.model) + " · " + escapeHtml(lang === "de" ? "KI-Einschätzung, bitte selbst prüfen" : "AI opinion, please verify") + ")</span></div>";
+  }
+
   function runCheck(existingReviews) {
     const text = document.getElementById("checkTextInput").value.trim();
     if (!text) {
@@ -422,9 +633,15 @@
     result.statements.forEach(function (s) {
       if (!reviews[s.id]) reviews[s.id] = { verdict: "open", note: "" };
     });
-    currentCheck = { title: title, text: text, result: result, reviews: reviews, filter: "all" };
+    currentCheck = { title: title, text: text, result: result, reviews: reviews, filter: "all", wiki: {}, ai: null };
+    const runId = ++checkRunId;
     document.getElementById("btnSaveCheck").disabled = false;
     renderCheckResults();
+    updateLiveStatus();
+    if (FactCheck && liveEnabled() && !(typeof navigator.onLine === "boolean" && !navigator.onLine)) {
+      runLiveChecks(runId);
+    }
+    if (aiConfigured()) runAiCheck(runId);
 
     const srcInput = document.getElementById("sourcesTextInput");
     if (!srcInput.value.trim()) {
@@ -450,12 +667,24 @@
       return s.flags.indexOf("vague_phrasing") !== -1 || s.flags.indexOf("absolute_claim") !== -1;
     }).length;
 
-    const headline = lang === "de"
-      ? sum.total + " Aussagen geprüft · " + sum.withSource + " mit Quelle · " + sum.unsourcedFacts + " Fakten ohne Beleg · " + vagueAbsCount + " vage/starke Behauptungen"
-      : sum.total + " statements checked · " + sum.withSource + " with source · " + sum.unsourcedFacts + " unsourced facts · " + vagueAbsCount + " vague/absolute claims";
+    const contradictedCount = result.statements.filter(function (s) { const w = wikiState(s); return w && w.status === "contradicted"; }).length;
+    const supportedCount = result.statements.filter(function (s) { const w = wikiState(s); return w && w.status === "supported"; }).length;
+    const unverifiedTotal = result.statements.filter(isUnverified).length;
+    const wikiUsed = !!(currentCheck.wiki && Object.keys(currentCheck.wiki).length);
+
+    const parts = [pluralStatements(sum.total, lang)];
+    if (wikiUsed) {
+      parts.push(contradictedCount + " " + (lang === "de" ? "Widerspruch zu Wikipedia" : (contradictedCount === 1 ? "contradiction with Wikipedia" : "contradictions with Wikipedia")));
+      parts.push(supportedCount + " " + t("statSupported"));
+    }
+    parts.push(sum.withSource + " " + (lang === "de" ? "mit Quelle" : "with source"));
+    parts.push(unverifiedTotal + " " + (lang === "de" ? (unverifiedTotal === 1 ? "ungeprüfte Behauptung" : "ungeprüfte Behauptungen") : (unverifiedTotal === 1 ? "unverified claim" : "unverified claims")));
+    parts.push(vagueAbsCount + " " + (lang === "de" ? "vage/starke Behauptungen" : "vague/absolute claims"));
+    const headline = parts.join(" · ");
 
     const filtered = result.statements.filter(function (s) {
-      if (filter === "unsourced") return s.flags.indexOf("unsourced_fact") !== -1;
+      if (filter === "contradicted") { const w = wikiState(s); return w && w.status === "contradicted"; }
+      if (filter === "unsourced") return isUnverified(s);
       if (filter === "source") return s.flags.indexOf("source_cited") !== -1;
       if (filter === "vague_abs") return s.flags.indexOf("vague_phrasing") !== -1 || s.flags.indexOf("absolute_claim") !== -1;
       return true;
@@ -463,22 +692,41 @@
 
     const cardsHtml = filtered.map(function (stmt) {
       const rev = reviews[stmt.id] || { verdict: "open", note: "" };
-      const pills = stmt.flags.map(function (f) {
+      const w = wikiState(stmt);
+      let pills = "";
+      let cardStatus = stmt.primaryStatus;
+      if (w && w.status === "contradicted") {
+        pills += '<span class="pill pill-wiki-contra">' + escapeHtml(t("wikiContradicted")) + "</span>";
+        cardStatus = "wiki_contradicted";
+      } else if (w && w.status === "supported") {
+        pills += '<span class="pill pill-wiki-support">' + escapeHtml(t("wikiSupported")) + "</span>";
+        cardStatus = "wiki_supported";
+      }
+      const shownFlags = stmt.flags.filter(function (f) {
+        // Once Wikipedia supports a claim, don't also call it "unverified".
+        return !(w && (w.status === "supported" || w.status === "contradicted") && (f === "unverified_claim" || f === "unsourced_fact"));
+      });
+      pills += shownFlags.map(function (f) {
         const info = flagLabel(f);
         return '<span class="pill ' + info.cls + '">' + escapeHtml(info.text) + "</span>";
       }).join("");
+      if (isUnverified(stmt) && shownFlags.indexOf("unverified_claim") === -1 && stmt.flags.indexOf("question_note") === -1 && !(w && w.status === "contradicted")) {
+        pills += '<span class="pill pill-unverified">' + escapeHtml(t("flagUnverified")) + "</span>";
+      }
       const reasonLine = buildReasonText(stmt);
       const searchUrl = "https://www.google.com/search?q=" + encodeURIComponent(stmt.text.slice(0, 180));
       const sid = escapeHtml(stmt.id);
 
       return [
-        '<article class="stmt-card status-' + escapeHtml(stmt.primaryStatus) + '" data-stmt-id="' + sid + '">',
+        '<article class="stmt-card status-' + escapeHtml(cardStatus) + '" data-stmt-id="' + sid + '">',
         '  <div class="stmt-top">',
         '    <span class="stmt-index">#' + stmt.index + "</span>",
         '    <div class="badge-row">' + pills + "</div>",
         "  </div>",
         '  <p class="stmt-text">' + escapeHtml(stmt.text) + "</p>",
         reasonLine ? '  <div class="stmt-reasons">' + escapeHtml(reasonLine) + "</div>" : "",
+        "  " + renderWikiBox(stmt),
+        "  " + renderAiBox(stmt),
         '  <div class="stmt-controls">',
         '    <div class="review-group" role="group" aria-label="Bewertung">',
         '      <button type="button" class="review-btn ' + (rev.verdict === "ok" ? "active" : "") + '" data-verdict="ok" data-stmt="' + sid + '">' + escapeHtml(t("verdictOk")) + "</button>",
@@ -498,20 +746,30 @@
       '  <p class="summary-headline">' + escapeHtml(headline) + "</p>",
       '  <p class="summary-caveat">' + escapeHtml(t("summaryCaveat")) + "</p>",
       '  <div class="stat-grid">',
-      '    <div class="stat-box"><div class="stat-num">' + sum.total + '</div><div class="stat-label">' + escapeHtml(t("statTotal")) + "</div></div>",
-      '    <div class="stat-box"><div class="stat-num c-source">' + sum.withSource + '</div><div class="stat-label">' + escapeHtml(t("statWithSource")) + "</div></div>",
-      '    <div class="stat-box"><div class="stat-num c-unsourced">' + sum.unsourcedFacts + '</div><div class="stat-label">' + escapeHtml(t("statUnsourced")) + "</div></div>",
-      '    <div class="stat-box"><div class="stat-num c-vague">' + vagueAbsCount + '</div><div class="stat-label">' + escapeHtml(t("statVagueAbs")) + "</div></div>",
+      '    <div class="stat-box"><div class="stat-num">' + sum.total + '</div><div class="stat-label">' + escapeHtml(sum.total === 1 ? t("statTotalOne") : t("statTotal")) + "</div></div>",
+      wikiUsed
+        ? '    <div class="stat-box"><div class="stat-num" style="color:var(--c-contradict)">' + contradictedCount + '</div><div class="stat-label">' + escapeHtml(t("statContradicted")) + "</div></div>"
+        : '    <div class="stat-box"><div class="stat-num c-source">' + sum.withSource + '</div><div class="stat-label">' + escapeHtml(t("statWithSource")) + "</div></div>",
+      '    <div class="stat-box"><div class="stat-num c-unsourced">' + unverifiedTotal + '</div><div class="stat-label">' + escapeHtml(t("statUnverified")) + "</div></div>",
+      wikiUsed
+        ? '    <div class="stat-box"><div class="stat-num c-source">' + supportedCount + '</div><div class="stat-label">' + escapeHtml(t("statSupported")) + "</div></div>"
+        : '    <div class="stat-box"><div class="stat-num c-vague">' + vagueAbsCount + '</div><div class="stat-label">' + escapeHtml(t("statVagueAbs")) + "</div></div>",
       "  </div>",
       '  <div class="filter-bar">',
       '    <button type="button" class="filter-chip ' + (filter === "all" ? "active" : "") + '" data-filter="all">' + escapeHtml(t("filterAll")) + " (" + sum.total + ")</button>",
-      '    <button type="button" class="filter-chip ' + (filter === "unsourced" ? "active" : "") + '" data-filter="unsourced">' + escapeHtml(t("filterUnsourced")) + " (" + sum.unsourcedFacts + ")</button>",
+      wikiUsed ? '    <button type="button" class="filter-chip ' + (filter === "contradicted" ? "active" : "") + '" data-filter="contradicted">' + escapeHtml(t("filterContradicted")) + " (" + contradictedCount + ")</button>" : "",
+      '    <button type="button" class="filter-chip ' + (filter === "unsourced" ? "active" : "") + '" data-filter="unsourced">' + escapeHtml(t("filterUnverified")) + " (" + unverifiedTotal + ")</button>",
       '    <button type="button" class="filter-chip ' + (filter === "source" ? "active" : "") + '" data-filter="source">' + escapeHtml(t("filterSource")) + " (" + sum.withSource + ")</button>",
       '    <button type="button" class="filter-chip ' + (filter === "vague_abs" ? "active" : "") + '" data-filter="vague_abs">' + escapeHtml(t("filterVagueAbs")) + " (" + vagueAbsCount + ")</button>",
       "  </div>",
+      loadAiSettings().key && !aiConfigured() ? '  <div class="action-row" style="margin-top:10px;"><button type="button" class="btn-secondary" id="btnAiRunManual">✦ ' + escapeHtml(t("aiRunBtn")) + "</button></div>" : "",
       "</div>",
       cardsHtml || '<div class="empty-state">' + escapeHtml(t("cmpNone")) + "</div>"
+
     ].join("\n");
+
+    const aiManual = container.querySelector("#btnAiRunManual");
+    if (aiManual) aiManual.addEventListener("click", function () { runAiCheck(checkRunId); });
 
     container.querySelectorAll(".filter-chip").forEach(function (btn) {
       btn.addEventListener("click", function () {
@@ -1009,7 +1267,59 @@
       });
     }
 
+    const liveToggle = document.getElementById("toggleLiveCheck");
+    if (liveToggle) {
+      const savedLive = localStorage.getItem(LIVE_KEY);
+      liveToggle.checked = savedLive === null ? true : savedLive === "1";
+      if (typeof navigator.onLine === "boolean" && !navigator.onLine) liveToggle.checked = false;
+      liveToggle.addEventListener("change", function () {
+        localStorage.setItem(LIVE_KEY, liveToggle.checked ? "1" : "0");
+        updateLiveStatus();
+        if (currentCheck) runCheck(currentCheck.reviews);
+      });
+      window.addEventListener("offline", function () { liveToggle.checked = false; updateLiveStatus(); });
+      window.addEventListener("online", function () {
+        if (localStorage.getItem(LIVE_KEY) !== "0") liveToggle.checked = true;
+        updateLiveStatus();
+      });
+    }
+
+    const aiProvider = document.getElementById("aiProvider");
+    const aiKeyInput = document.getElementById("aiKey");
+    const aiModel = document.getElementById("aiModel");
+    const aiEnabled = document.getElementById("aiEnabled");
+    const aiState = document.getElementById("aiState");
+    function fillAiForm() {
+      const a = loadAiSettings();
+      aiProvider.value = a.provider === "openrouter" ? "openrouter" : "groq";
+      aiKeyInput.value = a.key || "";
+      aiModel.value = a.model || "";
+      aiModel.placeholder = FactCheck ? FactCheck.AI_DEFAULT_MODELS[aiProvider.value] : "";
+      aiEnabled.checked = !!a.enabled;
+      aiState.textContent = a.key ? (lang === "de" ? "Schlüssel auf diesem Gerät gespeichert." : "Key stored on this device.") : "";
+    }
+    if (aiProvider) {
+      fillAiForm();
+      aiProvider.addEventListener("change", function () {
+        aiModel.placeholder = FactCheck ? FactCheck.AI_DEFAULT_MODELS[aiProvider.value] : "";
+      });
+      document.getElementById("btnAiSave").addEventListener("click", function () {
+        const key = aiKeyInput.value.trim();
+        if (!key) { aiState.textContent = t("aiNoKey"); return; }
+        localStorage.setItem(AI_KEY, JSON.stringify({ provider: aiProvider.value, key: key, model: aiModel.value.trim(), enabled: aiEnabled.checked }));
+        aiState.textContent = t("aiSaved");
+        if (currentCheck) renderCheckResults();
+      });
+      document.getElementById("btnAiDelete").addEventListener("click", function () {
+        localStorage.removeItem(AI_KEY);
+        fillAiForm();
+        aiState.textContent = t("aiDeleted");
+        if (currentCheck) { currentCheck.ai = null; renderCheckResults(); }
+      });
+    }
+
     applyI18n();
+    updateLiveStatus();
     updateHistoryBadges();
   }
 

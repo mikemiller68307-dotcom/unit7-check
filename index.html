@@ -83,6 +83,15 @@
             <textarea id="checkTextInput" class="text-area" rows="6" data-i18n-placeholder="pasteAiPlaceholder" placeholder="Antwort aus ChatGPT, Claude, Gemini oder Grok hier einfügen..."></textarea>
           </div>
 
+          <div class="live-toggle-row">
+            <label class="switch-label" for="toggleLiveCheck">
+              <input type="checkbox" id="toggleLiveCheck" class="switch-input" checked />
+              <span class="switch-ui" aria-hidden="true"></span>
+              <span class="switch-text" data-i18n="liveToggle">Live-Faktencheck (Wikipedia · 0 €)</span>
+            </label>
+            <span id="liveStatus" class="live-status" aria-live="polite"></span>
+          </div>
+
           <div class="action-row">
             <button type="button" id="btnRunCheck" class="btn-primary" data-i18n="runCheckBtn">Jetzt prüfen</button>
             <button type="button" id="btnSaveCheck" class="btn-secondary" disabled data-i18n="saveHistoryBtn">Speichern</button>
@@ -214,6 +223,33 @@
           </p>
         </div>
 
+        <div class="info-block ai-block">
+          <h3 data-i18n="aiTitle">KI-Check (optional)</h3>
+          <p data-i18n="aiDesc">Nicht nötig: Der Wikipedia-Live-Check funktioniert sofort für 0 €. Wer möchte, kann zusätzlich einen eigenen kostenlosen API-Schlüssel von Groq oder OpenRouter hinterlegen. Er bleibt nur auf diesem Gerät (localStorage).</p>
+          <div class="ai-grid">
+            <label class="field-label" for="aiProvider" data-i18n="aiProvider">Anbieter</label>
+            <select id="aiProvider" class="text-input">
+              <option value="groq">Groq</option>
+              <option value="openrouter">OpenRouter</option>
+            </select>
+            <label class="field-label" for="aiKey" data-i18n="aiKey">Eigener API-Schlüssel</label>
+            <input type="password" id="aiKey" class="text-input" autocomplete="off" spellcheck="false" placeholder="gsk_… / sk-or-…" />
+            <label class="field-label" for="aiModel" data-i18n="aiModel">Modell</label>
+            <input type="text" id="aiModel" class="text-input" autocomplete="off" spellcheck="false" placeholder="openai/gpt-oss-120b" />
+          </div>
+          <label class="switch-label ai-enable" for="aiEnabled">
+            <input type="checkbox" id="aiEnabled" class="switch-input" />
+            <span class="switch-ui" aria-hidden="true"></span>
+            <span class="switch-text" data-i18n="aiEnable">KI-Tiefenprüfung beim Prüfen mitlaufen lassen</span>
+          </label>
+          <div class="action-row">
+            <button type="button" id="btnAiSave" class="btn-secondary" data-i18n="aiSave">Speichern</button>
+            <button type="button" id="btnAiDelete" class="btn-ghost" data-i18n="aiDelete">Löschen</button>
+          </div>
+          <p id="aiState" class="live-status" aria-live="polite"></p>
+          <p class="install-hint"><a href="https://console.groq.com/keys" target="_blank" rel="noopener noreferrer">Groq API-Key</a> · <a href="https://openrouter.ai/keys" target="_blank" rel="noopener noreferrer">OpenRouter API-Key</a></p>
+        </div>
+
         <div class="info-block warning-block">
           <h3 data-i18n="aboutWhatNotTitle">Was diese App bewusst NICHT macht</h3>
           <ul class="info-list">
@@ -242,6 +278,7 @@
   <div id="toast" class="toast hidden" role="status" aria-live="polite"></div>
 
   <script src="./engine.js"></script>
+  <script src="./factcheck.js"></script>
   <script src="./app.js"></script>
 </body>
 </html>
