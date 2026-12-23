@@ -1,0 +1,31 @@
+{
+  "name": "UNIT 7 Check",
+  "short_name": "UNIT 7",
+  "description": "Ehrlicher 1-Klick-Check für KI-Antworten: Behauptungen, Quellen und Widersprüche lokal im Browser prüfen — ohne Fake-Wahrheitsprozente.",
+  "start_url": "./",
+  "scope": "./",
+  "display": "standalone",
+  "orientation": "portrait-primary",
+  "background_color": "#030504",
+  "theme_color": "#030504",
+  "lang": "de",
+  "categories": [
+    "utilities",
+    "productivity",
+    "education"
+  ],
+  "icons": [
+    {
+      "src": "./icons/icon-192.png",
+      "sizes": "192x192",
+      "type": "image/png",
+      "purpose": "any maskable"
+    },
+    {
+      "src": "./icons/icon-512.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "any maskable"
+    }
+  ]
+}

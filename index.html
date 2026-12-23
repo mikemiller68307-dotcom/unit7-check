@@ -1,0 +1,247 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+  <meta name="theme-color" content="#030504" />
+  <meta name="description" content="UNIT 7 Check — Ehrlicher 1-Klick-Check für KI-Antworten: Behauptungen, Quellen und Widersprüche 100 % lokal im Browser prüfen. Ohne Fake-Wahrheitsprozente." />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+  <meta name="apple-mobile-web-app-title" content="UNIT 7 Check" />
+  <title>UNIT 7 Check — KI-Antworten ehrlich prüfen</title>
+  <link rel="manifest" href="./manifest.webmanifest" />
+  <link rel="icon" type="image/png" sizes="32x32" href="./icons/favicon-32.png" />
+  <link rel="apple-touch-icon" href="./icons/apple-touch-icon.png" />
+  <link rel="stylesheet" href="./styles.css" />
+</head>
+<body>
+  <div class="app-shell">
+    <!-- Top Header -->
+    <header class="app-header">
+      <div class="header-inner">
+        <div class="brand">
+          <img src="./icons/icon-192.png" alt="UNIT 7" class="brand-icon" width="36" height="36" />
+          <div class="brand-text">
+            <div class="brand-title">UNIT 7 <span class="accent">Check</span></div>
+            <div class="brand-sub" data-i18n="brandSub">THE HUMAN LAYER · 100 % lokal</div>
+          </div>
+        </div>
+        <div class="header-actions">
+          <button type="button" id="btnInstallHeader" class="btn-chip btn-install hidden" aria-label="App installieren">
+            <span data-i18n="installBtn">Installieren</span>
+          </button>
+          <button type="button" id="btnLang" class="btn-chip btn-lang" aria-label="Sprache wechseln">DE / EN</button>
+          <button type="button" id="btnInfo" class="btn-icon" aria-label="Über UNIT 7">?</button>
+        </div>
+      </div>
+
+      <!-- Desktop Tabs -->
+      <nav class="desktop-nav" aria-label="Hauptnavigation">
+        <button type="button" class="nav-tab active" data-tab="check">
+          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 11l3 3L22 4"/><path d="M21 12v7a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11"/></svg>
+          <span data-i18n="tabCheck">Prüfen</span>
+        </button>
+        <button type="button" class="nav-tab" data-tab="compare">
+          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M16 3h5v5"/><path d="M8 21H3v-5"/><path d="M21 3l-7 7"/><path d="M3 21l7-7"/></svg>
+          <span data-i18n="tabCompare">Vergleich</span>
+        </button>
+        <button type="button" class="nav-tab" data-tab="sources">
+          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M10 13a5 5 0 0 0 7.54.54l3-3a5 5 0 0 0-7.07-7.07l-1.72 1.71"/><path d="M14 11a5 5 0 0 0-7.54-.54l-3 3a5 5 0 0 0 7.07 7.07l1.71-1.71"/></svg>
+          <span data-i18n="tabSources">Quellen</span>
+        </button>
+        <button type="button" class="nav-tab" data-tab="history">
+          <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></svg>
+          <span data-i18n="tabHistory">Verlauf</span>
+          <span id="historyBadgeDesktop" class="nav-badge hidden">0</span>
+        </button>
+      </nav>
+    </header>
+
+    <!-- Main Content -->
+    <main class="main-content">
+      <!-- TAB 1: CHECK -->
+      <section id="panel-check" class="tab-panel active" aria-labelledby="checkHeading">
+        <div class="card hero-card">
+          <h1 id="checkHeading" class="section-title" data-i18n="checkTitle">KI-Antwort prüfen</h1>
+          <p class="section-desc" data-i18n="checkDesc">
+            Füge eine Antwort von ChatGPT, Gemini, Claude oder Grok ein. UNIT 7 zerlegt sie lokal in einzelne Aussagen und zeigt dir sofort, wo Zahlen, Studien oder Behauptungen ohne Beleg stehen.
+          </p>
+
+          <div class="demo-row">
+            <span class="demo-label" data-i18n="tryDemo">Sofort testen:</span>
+            <button type="button" class="btn-demo" id="btnDemo1" data-i18n="demo1Label">Demo 1: Gesundheit &amp; Studie</button>
+            <button type="button" class="btn-demo" id="btnDemo2" data-i18n="demo2Label">Demo 2: Finanzen &amp; Abkürzungen</button>
+          </div>
+
+          <div class="field-group">
+            <label for="checkTitleInput" class="field-label" data-i18n="optionalTitle">Titel (optional)</label>
+            <input type="text" id="checkTitleInput" class="text-input" data-i18n-placeholder="optionalTitlePlaceholder" placeholder="z. B. ChatGPT-Antwort zu Vitamin D" />
+          </div>
+
+          <div class="field-group">
+            <label for="checkTextInput" class="field-label" data-i18n="pasteAiLabel">KI-Antwort hier einfügen</label>
+            <textarea id="checkTextInput" class="text-area" rows="6" data-i18n-placeholder="pasteAiPlaceholder" placeholder="Antwort aus ChatGPT, Claude, Gemini oder Grok hier einfügen..."></textarea>
+          </div>
+
+          <div class="action-row">
+            <button type="button" id="btnRunCheck" class="btn-primary" data-i18n="runCheckBtn">Jetzt prüfen</button>
+            <button type="button" id="btnSaveCheck" class="btn-secondary" disabled data-i18n="saveHistoryBtn">Speichern</button>
+            <button type="button" id="btnClearCheck" class="btn-ghost" data-i18n="clearBtn">Leeren</button>
+          </div>
+        </div>
+
+        <div id="checkResultsContainer" class="results-area hidden"></div>
+      </section>
+
+      <!-- TAB 2: COMPARE -->
+      <section id="panel-compare" class="tab-panel" aria-labelledby="compareHeading">
+        <div class="card hero-card">
+          <h1 id="compareHeading" class="section-title" data-i18n="compareTitle">Antwort A vs. Antwort B</h1>
+          <p class="section-desc" data-i18n="compareDesc">
+            Vergleiche zwei KI-Antworten (z. B. ChatGPT gegen Claude) oder zwei verschiedene Durchläufe. UNIT 7 erkennt Zahlen-Abweichungen, Jahreszahlen-Konflikte und Widersprüche.
+          </p>
+
+          <div class="demo-row">
+            <span class="demo-label" data-i18n="tryDemo">Sofort testen:</span>
+            <button type="button" class="btn-demo" id="btnCompareDemo" data-i18n="compareDemoLabel">Demo-Vergleich laden</button>
+          </div>
+
+          <div class="compare-grid">
+            <div class="field-group">
+              <label for="compareTextA" class="field-label" data-i18n="compareLabelA">Antwort A (z. B. ChatGPT)</label>
+              <textarea id="compareTextA" class="text-area" rows="5" data-i18n-placeholder="comparePlaceholderA" placeholder="Erste Antwort hier einfügen..."></textarea>
+            </div>
+            <div class="field-group">
+              <label for="compareTextB" class="field-label" data-i18n="compareLabelB">Antwort B (z. B. Claude / Gemini)</label>
+              <textarea id="compareTextB" class="text-area" rows="5" data-i18n-placeholder="comparePlaceholderB" placeholder="Zweite Antwort hier einfügen..."></textarea>
+            </div>
+          </div>
+
+          <div class="action-row">
+            <button type="button" id="btnRunCompare" class="btn-primary" data-i18n="runCompareBtn">Vergleichen</button>
+            <button type="button" id="btnSaveCompare" class="btn-secondary" disabled data-i18n="saveHistoryBtn">Speichern</button>
+            <button type="button" id="btnClearCompare" class="btn-ghost" data-i18n="clearBtn">Leeren</button>
+          </div>
+        </div>
+
+        <div id="compareResultsContainer" class="results-area hidden"></div>
+      </section>
+
+      <!-- TAB 3: SOURCES -->
+      <section id="panel-sources" class="tab-panel" aria-labelledby="sourcesHeading">
+        <div class="card hero-card">
+          <h1 id="sourcesHeading" class="section-title" data-i18n="sourcesTitle">Quellen-Check</h1>
+          <p class="section-desc" data-i18n="sourcesDesc">
+            Listet alle Links, DOIs und Quellenhinweise auf, warnt vor Platzhalter- oder abgeschnittenen URLs und trennt belegte von unbelegten Aussagen.
+          </p>
+
+          <div class="notice-banner">
+            <strong data-i18n="offlineNoticeTitle">Offline-Check:</strong>
+            <span data-i18n="offlineNoticeBody">UNIT 7 ruft keine fremden Server auf. KIs erfinden manchmal echt aussehende Links — öffne wichtige URLs immer kurz selbst.</span>
+          </div>
+
+          <div class="field-group">
+            <label for="sourcesTextInput" class="field-label" data-i18n="sourcesInputLabel">Text auf Quellen prüfen</label>
+            <textarea id="sourcesTextInput" class="text-area" rows="5" data-i18n-placeholder="sourcesInputPlaceholder" placeholder="Text mit Links, DOIs oder [Quelle 1]-Hinweisen einfügen..."></textarea>
+          </div>
+
+          <div class="action-row">
+            <button type="button" id="btnRunSources" class="btn-primary" data-i18n="runSourcesBtn">Quellen prüfen</button>
+            <button type="button" id="btnSyncSources" class="btn-secondary" data-i18n="syncFromCheckBtn">Text aus Prüfen übernehmen</button>
+            <button type="button" id="btnClearSources" class="btn-ghost" data-i18n="clearBtn">Leeren</button>
+          </div>
+        </div>
+
+        <div id="sourcesResultsContainer" class="results-area hidden"></div>
+      </section>
+
+      <!-- TAB 4: HISTORY -->
+      <section id="panel-history" class="tab-panel" aria-labelledby="historyHeading">
+        <div class="card hero-card">
+          <div class="history-header">
+            <div>
+              <h1 id="historyHeading" class="section-title" data-i18n="historyTitle">Verlauf</h1>
+              <p class="section-desc" data-i18n="historyDesc">
+                Privat im Speicher deines Geräts — deine Texte verlassen niemals deinen Browser.
+              </p>
+            </div>
+            <button type="button" id="btnClearAllHistory" class="btn-danger-outline hidden" data-i18n="clearAllHistoryBtn">Alles löschen</button>
+          </div>
+        </div>
+
+        <div id="historyListContainer" class="results-area"></div>
+      </section>
+    </main>
+
+    <!-- Mobile Bottom Navigation -->
+    <nav class="mobile-nav" aria-label="Mobile Navigation">
+      <button type="button" class="nav-tab active" data-tab="check">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 11l3 3L22 4"/><path d="M21 12v7a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11"/></svg>
+        <span data-i18n="tabCheck">Prüfen</span>
+      </button>
+      <button type="button" class="nav-tab" data-tab="compare">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M16 3h5v5"/><path d="M8 21H3v-5"/><path d="M21 3l-7 7"/><path d="M3 21l7-7"/></svg>
+        <span data-i18n="tabCompare">Vergleich</span>
+      </button>
+      <button type="button" class="nav-tab" data-tab="sources">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M10 13a5 5 0 0 0 7.54.54l3-3a5 5 0 0 0-7.07-7.07l-1.72 1.71"/><path d="M14 11a5 5 0 0 0-7.54-.54l-3 3a5 5 0 0 0 7.07 7.07l1.71-1.71"/></svg>
+        <span data-i18n="tabSources">Quellen</span>
+      </button>
+      <button type="button" class="nav-tab" data-tab="history">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></svg>
+        <span data-i18n="tabHistory">Verlauf</span>
+        <span id="historyBadgeMobile" class="nav-badge hidden">0</span>
+      </button>
+    </nav>
+  </div>
+
+  <!-- Honest "About UNIT 7" & Install Drawer -->
+  <div id="infoModalBackdrop" class="modal-backdrop hidden" role="dialog" aria-modal="true" aria-labelledby="infoModalTitle">
+    <div class="modal-sheet">
+      <div class="modal-header">
+        <div class="modal-brand">
+          <img src="./icons/icon-192.png" alt="UNIT 7" width="32" height="32" class="brand-icon" />
+          <h2 id="infoModalTitle" data-i18n="aboutTitle">Über UNIT 7 Check</h2>
+        </div>
+        <button type="button" id="btnCloseInfo" class="btn-icon" aria-label="Schließen">✕</button>
+      </div>
+
+      <div class="modal-body">
+        <div class="info-block">
+          <h3 data-i18n="aboutWhatDoesTitle">Was diese App macht</h3>
+          <p data-i18n="aboutWhatDoesBody">
+            UNIT 7 Check zerlegt KI-Antworten lokal auf deinem Gerät in einzelne Aussagen und macht transparent sichtbar, wo Zahlen, Studien-Behauptungen, starke Verallgemeinerungen, vage Formulierungen, Quellen oder Widersprüche zwischen zwei Antworten stecken.
+          </p>
+        </div>
+
+        <div class="info-block warning-block">
+          <h3 data-i18n="aboutWhatNotTitle">Was diese App bewusst NICHT macht</h3>
+          <ul class="info-list">
+            <li data-i18n="aboutNot1">Keine erfundenen „87 % Wahrheit“-Prozente und kein automatisches „Wahr / Lüge“-Urteil.</li>
+            <li data-i18n="aboutNot2">Kein Cloud-Upload, kein Konto, kein Tracking, keine Werbung — 100 % lokal im Browser für 0 €.</li>
+            <li data-i18n="aboutNot3">Kein Ersatz für dein eigenes Urteil: Du bleibst der Human Layer.</li>
+          </ul>
+        </div>
+
+        <div class="info-block install-block">
+          <h3 data-i18n="installGuideTitle">Als App auf dem Handy installieren</h3>
+          <button type="button" id="btnInstallModal" class="btn-primary full-width hidden" data-i18n="installNowBtn">Jetzt auf diesem Gerät installieren</button>
+          <p class="install-hint" data-i18n="installAndroidHint"><strong>Android (Chrome / Edge):</strong> Menü (⋮) → „App installieren“ oder „Zum Startbildschirm hinzufügen“.</p>
+          <p class="install-hint" data-i18n="installIosHint"><strong>iPhone / iPad (Safari):</strong> Unten auf das Teilen-Symbol (↑) tippen → „Zum Home-Bildschirm“.</p>
+        </div>
+
+        <div class="credit-footer">
+          <strong>UNIT 7 Check</strong> · Mensch-Maschine-Projekt (Mike Enenkel / Mike Coleman)<br />
+          <span class="muted">100 % lokal · Open &amp; kostenlos (0 €) · Offline-fähig (PWA)</span>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Toast feedback -->
+  <div id="toast" class="toast hidden" role="status" aria-live="polite"></div>
+
+  <script src="./engine.js"></script>
+  <script src="./app.js"></script>
+</body>
+</html>
