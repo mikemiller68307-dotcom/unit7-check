@@ -11,7 +11,7 @@
 
   const I18N = {
     de: {
-      brandSub: "THE HUMAN LAYER · 100 % lokal",
+      brandSub: "THE HUMAN LAYER · KOSTENLOS",
       installBtn: "Installieren",
       tabCheck: "Prüfen",
       tabCompare: "Vergleich",
@@ -53,7 +53,7 @@
       aboutWhatDoesBody: "UNIT 7 Check zerlegt KI-Antworten lokal auf deinem Gerät in einzelne Aussagen und macht transparent sichtbar, wo Zahlen, Studien-Behauptungen, starke Verallgemeinerungen, vage Formulierungen, Quellen oder Widersprüche zwischen zwei Antworten stecken.",
       aboutWhatNotTitle: "Was diese App bewusst NICHT macht",
       aboutNot1: "Keine erfundenen „87 % Wahrheit“-Prozente und kein automatisches „Wahr / Lüge“-Urteil.",
-      aboutNot2: "Kein Cloud-Upload, kein Konto, kein Tracking, keine Werbung — für 0 €. Nur beim Live-Faktencheck gehen die Suchbegriffe der Aussagen direkt an Wikipedia (abschaltbar).",
+      aboutNot2: "Kein Konto, kein Tracking, keine Werbung — für 0 €. Ist der Live-Faktencheck aktiv, werden die Aussagen ohne Speicherung oder Tracking an Wikipedia und den kostenlosen UNIT 7 Cloudflare-Worker gesendet. Schaltest du ihn aus, bleibt alles 100 % lokal offline.",
       aboutNot3: "Kein Ersatz für dein eigenes Urteil: Du bleibst der Human Layer.",
       installGuideTitle: "Als App auf dem Handy installieren",
       installNowBtn: "Jetzt auf diesem Gerät installieren",
@@ -75,16 +75,16 @@
       wikiDiffers: "Die Wikipedia-Beschreibungen von Subjekt und Begriff unterscheiden sich — bitte selbst vergleichen.",
       wikiYearMissing: "Die genannte Jahreszahl taucht im Wikipedia-Artikel nicht auf — bitte selbst prüfen.",
       wikiSource: "Wikipedia",
-      liveToggle: "Live-Faktencheck (Wikipedia · 0 €)",
-      liveOffline: "Offline — Wikipedia-Check pausiert, nur lokale Prüfung.",
-      livePrivacy: "Sendet nur die Suchbegriffe der Aussagen an Wikipedia.",
-      statContradicted: "Widerspruch (Wikipedia)",
-      statSupported: "Durch Wikipedia gestützt",
+      liveToggle: "Live-Faktencheck (Wikipedia + 0 € KI)",
+      liveOffline: "Offline — Live-Faktencheck pausiert, nur lokale Prüfung.",
+      livePrivacy: "Sendet Aussagen anonym an Wikipedia & UNIT 7 KI-Check (keine Speicherung, abschaltbar).",
+      statContradicted: "Widerspruch",
+      statSupported: "Bestätigt / gestützt",
       statUnverified: "Ungeprüft / ohne Beleg",
       filterContradicted: "Widerspruch",
       filterUnverified: "Ungeprüft",
       aiTitle: "KI-Check (optional)",
-      aiDesc: "Nicht nötig: Der Wikipedia-Live-Check funktioniert sofort für 0 €. Wer möchte, kann zusätzlich einen eigenen kostenlosen API-Schlüssel von Groq oder OpenRouter hinterlegen. Er bleibt nur auf diesem Gerät (localStorage).",
+      aiDesc: "Nicht nötig: Der kostenlose 0 € KI- & Wikipedia-Check läuft bereits automatisch mit. Wer möchte, kann hier optional seinen eigenen Groq- oder OpenRouter-Schlüssel als Override hinterlegen (bleibt nur auf diesem Gerät).",
       aiProvider: "Anbieter",
       aiKey: "Eigener API-Schlüssel",
       aiModel: "Modell",
@@ -94,12 +94,17 @@
       aiSaved: "Gespeichert — nur auf diesem Gerät.",
       aiDeleted: "Schlüssel gelöscht.",
       aiNoKey: "Bitte zuerst einen API-Schlüssel eintragen.",
-      aiLabel: "KI-Tiefenprüfung",
-      aiSupported: "laut KI gestützt",
-      aiContradicted: "laut KI widersprochen",
-      aiUncertain: "laut KI unklar",
+      aiLabel: "KI-Check",
+      aiPillContra: "Widerspruch (KI-Check)",
+      aiPillSupport: "Bestätigt (KI-Check)",
+      aiPillUnverified: "Ungeprüft (KI-Check)",
+      aiProxyBadge: "UNIT 7 · 0 € KI-Check",
+      aiRateLimited: "Stündliches kostenloses KI-Limit erreicht — Wikipedia-Check läuft weiter.",
+      aiSupported: "Bestätigt (KI-Check)",
+      aiContradicted: "Widerspruch (KI-Check)",
+      aiUncertain: "Ungeprüfte Behauptung",
       aiError: "KI-Check fehlgeschlagen",
-      aiPending: "KI-Tiefenprüfung läuft …",
+      aiPending: "KI-Check läuft …",
       aiRunBtn: "KI-Tiefenprüfung",
 
       statTotal: "Aussagen geprüft",
@@ -172,7 +177,7 @@
       confirmClearAll: "Wirklich alle gespeicherten Einträge aus diesem Browser löschen?"
     },
     en: {
-      brandSub: "THE HUMAN LAYER · 100% local",
+      brandSub: "THE HUMAN LAYER · FREE CHECK",
       installBtn: "Install",
       tabCheck: "Check",
       tabCompare: "Compare",
@@ -214,7 +219,7 @@
       aboutWhatDoesBody: "UNIT 7 Check breaks AI answers into individual statements locally on your device and transparently flags unsourced numbers, study claims, absolutes, vague wording, citations, and conflicts between two answers.",
       aboutWhatNotTitle: "What this app deliberately does NOT do",
       aboutNot1: "No fabricated '87% true' scores and no automatic 'True / Lie' verdicts.",
-      aboutNot2: "No cloud upload, no account, no tracking, no ads — for €0. Only the live fact-check sends the statements' search terms directly to Wikipedia (can be switched off).",
+      aboutNot2: "No account, no tracking, no ads — for €0. When Live fact-check is on, claims are sent to Wikipedia and the free UNIT 7 Cloudflare Worker without storing or tracking them. Switching it off keeps everything 100% local offline.",
       aboutNot3: "Not a replacement for your own judgment: you stay the Human Layer.",
       installGuideTitle: "Install as an app on your phone",
       installNowBtn: "Install on this device now",
@@ -236,16 +241,16 @@
       wikiDiffers: "The Wikipedia descriptions of subject and term differ — please compare them yourself.",
       wikiYearMissing: "The stated year does not appear in the Wikipedia article — please check yourself.",
       wikiSource: "Wikipedia",
-      liveToggle: "Live fact-check (Wikipedia · €0)",
-      liveOffline: "Offline — Wikipedia check paused, local check only.",
-      livePrivacy: "Only the search terms of the statements are sent to Wikipedia.",
-      statContradicted: "Contradicted (Wikipedia)",
-      statSupported: "Supported by Wikipedia",
+      liveToggle: "Live fact-check (Wikipedia + free AI)",
+      liveOffline: "Offline — live fact-check paused, local check only.",
+      livePrivacy: "Sends claims anonymously to Wikipedia & UNIT 7 AI check (no storage, toggleable).",
+      statContradicted: "Contradicted",
+      statSupported: "Supported",
       statUnverified: "Unverified / unsourced",
       filterContradicted: "Contradiction",
       filterUnverified: "Unverified",
       aiTitle: "AI check (optional)",
-      aiDesc: "Not required: the Wikipedia live check works out of the box for €0. If you like, you can add your own free Groq or OpenRouter API key. It stays only on this device (localStorage).",
+      aiDesc: "Not required: the free €0 AI & Wikipedia check already runs automatically. Optionally, you can enter your own Groq or OpenRouter key as an override (stays only on this device).",
       aiProvider: "Provider",
       aiKey: "Your own API key",
       aiModel: "Model",
@@ -255,12 +260,17 @@
       aiSaved: "Saved — only on this device.",
       aiDeleted: "Key deleted.",
       aiNoKey: "Please enter an API key first.",
-      aiLabel: "AI deep check",
-      aiSupported: "AI: supported",
-      aiContradicted: "AI: contradicted",
-      aiUncertain: "AI: uncertain",
+      aiLabel: "AI check",
+      aiPillContra: "Contradicted (AI check)",
+      aiPillSupport: "Supported (AI check)",
+      aiPillUnverified: "Unverified (AI check)",
+      aiProxyBadge: "UNIT 7 · free AI check",
+      aiRateLimited: "Hourly free AI limit reached — Wikipedia check stays active.",
+      aiSupported: "Supported (AI check)",
+      aiContradicted: "Contradicted (AI check)",
+      aiUncertain: "Unverified claim",
       aiError: "AI check failed",
-      aiPending: "AI deep check running …",
+      aiPending: "AI check running …",
       aiRunBtn: "AI deep check",
 
       statTotal: "Statements checked",
@@ -534,6 +544,10 @@
     currentCheck.wikiLang = wl;
     const queue = stmts.filter(function (s) { return s.flags.indexOf("question_note") === -1; });
     queue.forEach(function (s) { currentCheck.wiki[s.id] = { status: "pending" }; });
+    const useProxy = !aiConfigured() && typeof FactCheck.proxyFactCheck === "function" && queue.length > 0;
+    if (useProxy) {
+      currentCheck.ai = { pending: true, source: "proxy", results: {} };
+    }
     renderCheckResults();
     let idx = 0;
     async function worker() {
@@ -546,6 +560,29 @@
       }
     }
     await Promise.all([worker(), worker()]);
+
+    if (useProxy && runId === checkRunId && currentCheck) {
+      const claimsPayload = queue.slice(0, 12).map(function (s) {
+        const w = currentCheck.wiki[s.id];
+        const wikiCtx = w && w.evidence && w.evidence.length
+          ? w.evidence.map(function (e) { return e.title + ": " + e.quote; }).join(" | ").slice(0, 420)
+          : "";
+        return { id: s.id, text: s.text, wikiContext: wikiCtx };
+      });
+      try {
+        const out = await FactCheck.proxyFactCheck(claimsPayload, wl);
+        if (runId !== checkRunId || !currentCheck) return;
+        if (out.rateLimited) {
+          currentCheck.ai = { pending: false, source: "proxy", rateLimited: true, message: out.message || t("aiRateLimited"), results: {} };
+        } else {
+          currentCheck.ai = { pending: false, source: "proxy", results: out.results || {}, model: out.model, provider: out.provider };
+        }
+      } catch (e) {
+        if (runId !== checkRunId || !currentCheck) return;
+        currentCheck.ai = { pending: false, source: "proxy", unavailable: true, results: {} };
+      }
+      renderCheckResults();
+    }
   }
 
   async function runAiCheck(runId) {
@@ -573,9 +610,27 @@
     return currentCheck.wiki[stmt.id] || null;
   }
 
-  function isUnverified(stmt) {
+  function aiState(stmt) {
+    if (!currentCheck || !currentCheck.ai || !currentCheck.ai.results) return null;
+    const r = currentCheck.ai.results[stmt.id];
+    if (!r) return null;
+    const st = r.status || (r.verdict === "contradicted" || r.verdict === "supported" ? r.verdict : "unverified");
+    return { status: st, verdict: r.verdict || st, reason: r.reason || "" };
+  }
+
+  function combinedStatus(stmt) {
     const w = wikiState(stmt);
-    if (w && (w.status === "supported" || w.status === "contradicted")) return false;
+    const a = aiState(stmt);
+    if (w && w.status === "contradicted") return { status: "contradicted", via: "wiki" };
+    if (a && a.status === "contradicted") return { status: "contradicted", via: "ai" };
+    if (w && w.status === "supported") return { status: "supported", via: "wiki" };
+    if (a && a.status === "supported") return { status: "supported", via: "ai" };
+    return { status: "unverified", via: null };
+  }
+
+  function isUnverified(stmt) {
+    const c = combinedStatus(stmt);
+    if (c.status === "supported" || c.status === "contradicted") return false;
     if (stmt.flags.indexOf("question_note") !== -1) return false;
     return stmt.flags.indexOf("source_cited") === -1;
   }
@@ -612,13 +667,19 @@
   function renderAiBox(stmt) {
     if (!currentCheck || !currentCheck.ai) return "";
     const ai = currentCheck.ai;
+    if (stmt.flags.indexOf("question_note") !== -1) return "";
     if (ai.pending) return '<div class="ai-result">' + escapeHtml(t("aiPending")) + "</div>";
+    if (ai.rateLimited) return '<div class="ai-result">' + escapeHtml(ai.message || t("aiRateLimited")) + "</div>";
+    if (ai.unavailable) return "";
     if (ai.error) return '<div class="ai-result">' + escapeHtml(t("aiError")) + " (" + escapeHtml(ai.error) + ")</div>";
-    const r = ai.results[stmt.id];
+    const r = aiState(stmt);
     if (!r) return "";
-    const label = r.verdict === "supported" ? t("aiSupported") : r.verdict === "contradicted" ? t("aiContradicted") : t("aiUncertain");
-    return '<div class="ai-result"><strong>' + escapeHtml(t("aiLabel")) + " · " + escapeHtml(label) + ":</strong> " + escapeHtml(r.reason) +
-      ' <span class="muted">(' + escapeHtml(ai.provider + " / " + ai.model) + " · " + escapeHtml(lang === "de" ? "KI-Einschätzung, bitte selbst prüfen" : "AI opinion, please verify") + ")</span></div>";
+    const icon = r.status === "contradicted" ? "✕ " : r.status === "supported" ? "✓ " : "ℹ ";
+    const label = r.status === "supported" ? t("aiSupported") : r.status === "contradicted" ? t("aiContradicted") : t("aiUncertain");
+    const cls = r.status === "contradicted" ? " ai-contradicted" : r.status === "supported" ? " ai-supported" : "";
+    const sourceTag = ai.source === "proxy" ? t("aiProxyBadge") : (ai.provider + " / " + ai.model);
+    return '<div class="ai-result' + cls + '"><strong>' + escapeHtml(icon + label) + ":</strong> " + escapeHtml(r.reason) +
+      ' <span class="muted">(' + escapeHtml(sourceTag) + ")</span></div>";
   }
 
   function runCheck(existingReviews) {
@@ -667,14 +728,14 @@
       return s.flags.indexOf("vague_phrasing") !== -1 || s.flags.indexOf("absolute_claim") !== -1;
     }).length;
 
-    const contradictedCount = result.statements.filter(function (s) { const w = wikiState(s); return w && w.status === "contradicted"; }).length;
-    const supportedCount = result.statements.filter(function (s) { const w = wikiState(s); return w && w.status === "supported"; }).length;
+    const contradictedCount = result.statements.filter(function (s) { return combinedStatus(s).status === "contradicted"; }).length;
+    const supportedCount = result.statements.filter(function (s) { return combinedStatus(s).status === "supported"; }).length;
     const unverifiedTotal = result.statements.filter(isUnverified).length;
-    const wikiUsed = !!(currentCheck.wiki && Object.keys(currentCheck.wiki).length);
+    const wikiUsed = !!(currentCheck.wiki && Object.keys(currentCheck.wiki).length) || !!(currentCheck.ai && currentCheck.ai.results && Object.keys(currentCheck.ai.results).length);
 
     const parts = [pluralStatements(sum.total, lang)];
     if (wikiUsed) {
-      parts.push(contradictedCount + " " + (lang === "de" ? "Widerspruch zu Wikipedia" : (contradictedCount === 1 ? "contradiction with Wikipedia" : "contradictions with Wikipedia")));
+      parts.push(contradictedCount + " " + (lang === "de" ? (contradictedCount === 1 ? "Widerspruch" : "Widersprüche") : (contradictedCount === 1 ? "contradiction" : "contradictions")));
       parts.push(supportedCount + " " + t("statSupported"));
     }
     parts.push(sum.withSource + " " + (lang === "de" ? "mit Quelle" : "with source"));
@@ -683,7 +744,7 @@
     const headline = parts.join(" · ");
 
     const filtered = result.statements.filter(function (s) {
-      if (filter === "contradicted") { const w = wikiState(s); return w && w.status === "contradicted"; }
+      if (filter === "contradicted") return combinedStatus(s).status === "contradicted";
       if (filter === "unsourced") return isUnverified(s);
       if (filter === "source") return s.flags.indexOf("source_cited") !== -1;
       if (filter === "vague_abs") return s.flags.indexOf("vague_phrasing") !== -1 || s.flags.indexOf("absolute_claim") !== -1;
@@ -692,25 +753,25 @@
 
     const cardsHtml = filtered.map(function (stmt) {
       const rev = reviews[stmt.id] || { verdict: "open", note: "" };
-      const w = wikiState(stmt);
+      const comb = combinedStatus(stmt);
       let pills = "";
       let cardStatus = stmt.primaryStatus;
-      if (w && w.status === "contradicted") {
-        pills += '<span class="pill pill-wiki-contra">' + escapeHtml(t("wikiContradicted")) + "</span>";
+      if (comb.status === "contradicted") {
+        pills += '<span class="pill pill-wiki-contra">' + escapeHtml(comb.via === "wiki" ? t("wikiContradicted") : t("aiPillContra")) + "</span>";
         cardStatus = "wiki_contradicted";
-      } else if (w && w.status === "supported") {
-        pills += '<span class="pill pill-wiki-support">' + escapeHtml(t("wikiSupported")) + "</span>";
+      } else if (comb.status === "supported") {
+        pills += '<span class="pill pill-wiki-support">' + escapeHtml(comb.via === "wiki" ? t("wikiSupported") : t("aiPillSupport")) + "</span>";
         cardStatus = "wiki_supported";
       }
       const shownFlags = stmt.flags.filter(function (f) {
-        // Once Wikipedia supports a claim, don't also call it "unverified".
-        return !(w && (w.status === "supported" || w.status === "contradicted") && (f === "unverified_claim" || f === "unsourced_fact"));
+        // Once Wikipedia or AI verifies/contradicts a claim, don't also call it "unverified".
+        return !((comb.status === "supported" || comb.status === "contradicted") && (f === "unverified_claim" || f === "unsourced_fact"));
       });
       pills += shownFlags.map(function (f) {
         const info = flagLabel(f);
         return '<span class="pill ' + info.cls + '">' + escapeHtml(info.text) + "</span>";
       }).join("");
-      if (isUnverified(stmt) && shownFlags.indexOf("unverified_claim") === -1 && stmt.flags.indexOf("question_note") === -1 && !(w && w.status === "contradicted")) {
+      if (isUnverified(stmt) && shownFlags.indexOf("unverified_claim") === -1 && stmt.flags.indexOf("question_note") === -1 && comb.status !== "contradicted") {
         pills += '<span class="pill pill-unverified">' + escapeHtml(t("flagUnverified")) + "</span>";
       }
       const reasonLine = buildReasonText(stmt);

@@ -45,7 +45,7 @@ assert.ok(!/Kontext \/ Neutral|Context \/ Neutral/.test(appSrc), "old 'Kontext /
 
 // --- Static files ---
 const sw = fs.readFileSync(path.join(baseDir, "sw.js"), "utf8");
-assert.match(sw, /CACHE_NAME = "unit7-check-v2"/);
+assert.match(sw, /CACHE_NAME = "unit7-check-v3"/);
 assert.match(sw, /factcheck\.js/);
 assert.match(sw, /skipWaiting/);
 assert.match(sw, /clients\.claim/);
@@ -99,4 +99,40 @@ if (failures) {
   console.log(`\n${failures} FAILURE(S)`);
   process.exit(1);
 }
+
+// 7. v3 proxyFactCheck unit tests (mocked fetch)
+{
+  const mockFetchOk = async () => ({
+    ok: true,
+    status: 200,
+    json: async () => ({
+      model: "@cf/meta/llama-3.3-70b-instruct-fp8-fast",
+      remaining: 24,
+      results: [
+        { id: "s1", status: "contradicted", reason: "Ein Würfel ist ein geometrischer Körper, kein Reh." },
+        { id: "s2", status: "supported", reason: "Ein Hund ist ein Säugetier." },
+        { id: "s3", status: "unverified", reason: "Private Alltagsaussage, nicht überprüfbar." }
+      ]
+    })
+  });
+  const out = await FC.proxyFactCheck([
+    { id: "s1", text: "Ein Würfel ist ein dreidimensionales reh" },
+    { id: "s2", text: "Ein Hund ist ein Säugetier" },
+    { id: "s3", text: "Mein Nachbar hat gestern 3 Äpfel gegessen" }
+  ], "de", mockFetchOk);
+  assert.equal(out.results.s1.status, "contradicted");
+  assert.equal(out.results.s2.status, "supported");
+  assert.equal(out.results.s3.status, "unverified");
+  assert.equal(out.provider, "cloudflare-workers-ai");
+
+  const mockFetch429 = async () => ({
+    ok: false,
+    status: 429,
+    json: async () => ({ error: "rate_limited", message: "Limit erreicht" })
+  });
+  const rlOut = await FC.proxyFactCheck([{ id: "s1", text: "Test" }], "de", mockFetch429);
+  assert.equal(rlOut.rateLimited, true);
+  assert.equal(rlOut.message, "Limit erreicht");
+}
+
 console.log("\nALL FACTCHECK TESTS PASSED!");

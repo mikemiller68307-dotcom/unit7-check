@@ -11,7 +11,7 @@
 })(typeof globalThis !== "undefined" ? globalThis : this, function () {
   "use strict";
 
-  const VERSION = "2.0.0";
+  const VERSION = "3.0.0";
   const cache = new Map();
 
   function wikiLang(lang) { return lang === "en" ? "en" : "de"; }
@@ -514,6 +514,61 @@
     return result(Object.assign(base, { status: "context", evidence: ev }));
   }
 
+
+  // ---------- v3: Free 0 € Cloudflare Workers AI proxy (no user key needed) ----------
+  const PROXY_URL = "https://unit7-check-ai-proxy.unit7-check.workers.dev/api/factcheck";
+
+  async function proxyFactCheck(claims, lang, fetchImpl, endpointUrl) {
+    const f = fetchImpl || fetch;
+    const url = endpointUrl || PROXY_URL;
+    const l = wikiLang(lang);
+    const payloadClaims = (claims || []).slice(0, 12).map(function (c, i) {
+      const item = {
+        id: String(c.id || ("c" + (i + 1))),
+        text: String(c.text || "").trim().slice(0, 400)
+      };
+      if (c.wikiContext && String(c.wikiContext).trim()) {
+        item.wikiContext = String(c.wikiContext).trim().slice(0, 450);
+      }
+      return item;
+    }).filter(function (c) { return c.text.length > 0; });
+
+    if (!payloadClaims.length) {
+      return { provider: "cloudflare-workers-ai", model: "workers-ai", results: {} };
+    }
+
+    const res = await f(url, {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ lang: l, claims: payloadClaims })
+    });
+
+    if (res.status === 429) {
+      let msg = "";
+      try { const j429 = await res.json(); msg = j429.message || ""; } catch (e) {}
+      return { provider: "cloudflare-workers-ai", model: "workers-ai", rateLimited: true, message: msg, results: {} };
+    }
+    if (!res.ok) throw new Error("HTTP " + res.status);
+
+    const j = await res.json();
+    const out = {};
+    (j.results || []).forEach(function (r) {
+      if (!r || !r.id) return;
+      const st = r.status === "contradicted" || r.status === "supported" ? r.status : "unverified";
+      out[String(r.id)] = {
+        status: st,
+        verdict: st === "unverified" ? "uncertain" : st,
+        reason: String(r.reason || "").replace(/\d+([.,]\d+)?\s*%/g, "").trim().slice(0, 280)
+      };
+    });
+    return {
+      provider: "cloudflare-workers-ai",
+      model: j.model || "workers-ai",
+      remaining: typeof j.remaining === "number" ? j.remaining : null,
+      results: out
+    };
+  }
+
   // ---------- Optional AI deep check (BYOK, key stays on the user's device) ----------
   const AI_ENDPOINTS = {
     groq: "https://api.groq.com/openai/v1/chat/completions",
@@ -557,6 +612,8 @@
     parseStatement: parseStatement,
     detectLang: detectLang,
     isQuestionOrMeta: isQuestionOrMeta,
+    PROXY_URL: PROXY_URL,
+    proxyFactCheck: proxyFactCheck,
     aiFactCheck: aiFactCheck,
     AI_DEFAULT_MODELS: AI_DEFAULT_MODELS,
     _clearCache: function () { cache.clear(); }
