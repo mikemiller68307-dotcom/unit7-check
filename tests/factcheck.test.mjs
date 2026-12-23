@@ -45,7 +45,7 @@ assert.ok(!/Kontext \/ Neutral|Context \/ Neutral/.test(appSrc), "old 'Kontext /
 
 // --- Static files ---
 const sw = fs.readFileSync(path.join(baseDir, "sw.js"), "utf8");
-assert.match(sw, /CACHE_NAME = "unit7-check-v3"/);
+assert.match(sw, /CACHE_NAME = "unit7-check-v6"/);
 assert.match(sw, /factcheck\.js/);
 assert.match(sw, /skipWaiting/);
 assert.match(sw, /clients\.claim/);

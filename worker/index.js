@@ -13,6 +13,23 @@ const MAX_WIKI_CHARS = 500;
 const RATE_LIMIT_MAX = 25;
 const RATE_LIMIT_WINDOW_MS = 60 * 60 * 1000;
 const MAX_TRACKED_IPS = 5000;
+const NEWS_TIMEOUT_MS = 3500;
+const MAX_NEWS_ITEMS = 5;
+
+const STOPWORDS = new Set([
+  // DE
+  "der", "die", "das", "den", "dem", "des", "ein", "eine", "einer", "einem", "einen", "eines",
+  "und", "oder", "aber", "nicht", "kein", "keine", "keinen", "keiner", "ist", "sind", "war", "waren",
+  "wird", "werden", "wurde", "wurden", "hat", "haben", "hatte", "hatten", "auf", "in", "im", "am",
+  "an", "zu", "zum", "zur", "von", "vom", "mit", "für", "fuer", "bei", "nach", "aus", "über", "ueber",
+  "durch", "als", "wie", "auch", "noch", "nur", "schon", "sehr", "mehr", "dass", "daß", "sich", "es",
+  "er", "sie", "wir", "ihr", "man", "mein", "meine", "meinen", "dein", "sein", "seine",
+  // EN
+  "the", "a", "an", "and", "or", "but", "not", "is", "are", "was", "were", "be", "been", "being",
+  "have", "has", "had", "do", "does", "did", "of", "to", "in", "on", "at", "by", "for", "with",
+  "from", "as", "into", "about", "that", "this", "these", "those", "it", "its", "they", "their",
+  "he", "she", "we", "you", "my", "our", "your", "his", "her", "than", "more", "most", "very",
+]);
 
 // Per-isolate sliding-window rate limiter (best-effort free-tier abuse protection)
 const ipBuckets = new Map();
@@ -103,6 +120,166 @@ async function readBodyLimited(request, maxBytes) {
   return { ok: true, text: new TextDecoder().decode(combined) };
 }
 
+function decodeXmlEntities(str) {
+  return String(str || "")
+    .replace(/<!\[CDATA\[([\s\S]*?)\]\]>/g, "$1")
+    .replace(/&#x([0-9a-fA-F]+);/g, (_, hex) => String.fromCodePoint(parseInt(hex, 16)))
+    .replace(/&#(\d+);/g, (_, num) => String.fromCodePoint(parseInt(num, 10)))
+    .replace(/&amp;/g, "&")
+    .replace(/&lt;/g, "<")
+    .replace(/&gt;/g, ">")
+    .replace(/&quot;/g, '"')
+    .replace(/&apos;/g, "'")
+    .trim();
+}
+
+function detectClaimLang(text, fallbackLang) {
+  const s = String(text || "");
+  if (/[äöüßÄÖÜ]/.test(s)) return "de";
+  const deHits = (s.match(/\b(der|die|das|und|ist|nicht|ein|eine|mit|für|wurde|liegt|sagte|laut|spielte|gestern|hat|war|sind)\b/gi) || []).length;
+  const enHits = (s.match(/\b(the|and|is|are|was|were|said|says|more|than|with|for|that|from|about|have|has|not|this|will|knew|agents)\b/gi) || []).length;
+  if (enHits > deHits) return "en";
+  if (deHits > enHits) return "de";
+  return fallbackLang === "en" ? "en" : "de";
+}
+
+function buildNewsQuery(text) {
+  const cleaned = String(text || "")
+    .replace(/['’]s\b/gi, "")
+    .replace(/[^\p{L}\p{N}\s-]/gu, " ")
+    .replace(/\s+/g, " ")
+    .trim();
+  const seen = new Set();
+  const words = [];
+  for (const raw of cleaned.split(" ")) {
+    const w = raw.replace(/^-+|-+$/g, "");
+    if (!w || w.length < 2) continue;
+    const low = w.toLowerCase();
+    if (STOPWORDS.has(low) || seen.has(low)) continue;
+    seen.add(low);
+    words.push(w);
+    if (words.length >= 10) break;
+  }
+  return words.join(" ");
+}
+
+function formatPubDate(raw) {
+  if (!raw) return "";
+  const d = new Date(raw);
+  if (Number.isNaN(d.getTime())) return String(raw).slice(0, 32);
+  return d.toISOString().slice(0, 10);
+}
+
+function parseGoogleNewsRss(xml) {
+  const items = [];
+  const itemRe = /<item>([\s\S]*?)<\/item>/gi;
+  let m;
+  while ((m = itemRe.exec(xml)) !== null && items.length < MAX_NEWS_ITEMS) {
+    const block = m[1];
+    const titleMatch = block.match(/<title>([\s\S]*?)<\/title>/i);
+    const linkMatch = block.match(/<link>([\s\S]*?)<\/link>/i);
+    const dateMatch = block.match(/<pubDate>([\s\S]*?)<\/pubDate>/i);
+    const sourceMatch = block.match(/<source(?:\s[^>]*)?>([\s\S]*?)<\/source>/i);
+
+    let title = decodeXmlEntities(titleMatch ? titleMatch[1] : "");
+    const url = decodeXmlEntities(linkMatch ? linkMatch[1] : "");
+    const pubDate = formatPubDate(decodeXmlEntities(dateMatch ? dateMatch[1] : ""));
+    const source = decodeXmlEntities(sourceMatch ? sourceMatch[1] : "");
+
+    if (!title || !url || !url.startsWith("https://")) continue;
+    if (source && title.endsWith(" - " + source)) {
+      title = title.slice(0, -(source.length + 3)).trim();
+    }
+    items.push({ title, source: source || "Google News", pubDate, url });
+  }
+  return items;
+}
+
+async function fetchRssLocale(query, locale) {
+  const params =
+    locale === "en"
+      ? "hl=en-US&gl=US&ceid=US:en"
+      : "hl=de&gl=DE&ceid=DE:de";
+  const url = `https://news.google.com/rss/search?q=${encodeURIComponent(query)}&${params}`;
+  const controller = new AbortController();
+  const timer = setTimeout(() => controller.abort(), NEWS_TIMEOUT_MS);
+  try {
+    const res = await fetch(url, {
+      signal: controller.signal,
+      redirect: "follow",
+      headers: {
+        "User-Agent": "Mozilla/5.0 (compatible; UNIT7Check/1.0; +https://mikemiller68307-dotcom.github.io/unit7-check/)",
+        "Accept": "application/rss+xml, application/xml, text/xml;q=0.9, */*;q=0.8",
+      },
+    });
+    if (!res.ok) return [];
+    const xml = await res.text();
+    return parseGoogleNewsRss(xml);
+  } catch {
+    return [];
+  } finally {
+    clearTimeout(timer);
+  }
+}
+
+async function fetchBingNewsRss(query, locale) {
+  const mkt = locale === "en" ? "en-US" : "de-DE";
+  const url = `https://www.bing.com/news/search?q=${encodeURIComponent(query)}&format=rss&mkt=${mkt}`;
+  const controller = new AbortController();
+  const timer = setTimeout(() => controller.abort(), NEWS_TIMEOUT_MS);
+  try {
+    const res = await fetch(url, {
+      signal: controller.signal,
+      redirect: "follow",
+      headers: {
+        "User-Agent": "Mozilla/5.0 (compatible; UNIT7Check/1.0; +https://mikemiller68307-dotcom.github.io/unit7-check/)",
+        "Accept": "application/rss+xml, application/xml, text/xml;q=0.9, */*;q=0.8",
+      },
+    });
+    if (!res.ok) return [];
+    const xml = await res.text();
+    const items = [];
+    const itemRe = /<item>([\s\S]*?)<\/item>/gi;
+    let m;
+    while ((m = itemRe.exec(xml)) !== null && items.length < MAX_NEWS_ITEMS) {
+      const block = m[1];
+      const titleMatch = block.match(/<title>([\s\S]*?)<\/title>/i);
+      const linkMatch = block.match(/<link>([\s\S]*?)<\/link>/i);
+      const dateMatch = block.match(/<pubDate>([\s\S]*?)<\/pubDate>/i);
+      const sourceMatch = block.match(/<news:Source>([\s\S]*?)<\/news:Source>/i) || block.match(/<source(?:\s[^>]*)?>([\s\S]*?)<\/source>/i);
+      const title = decodeXmlEntities(titleMatch ? titleMatch[1] : "");
+      let link = decodeXmlEntities(linkMatch ? linkMatch[1] : "");
+      try {
+        const u = new URL(link);
+        const realUrl = u.searchParams.get("url");
+        if (realUrl && realUrl.startsWith("https://")) link = realUrl;
+      } catch {}
+      const pubDate = formatPubDate(decodeXmlEntities(dateMatch ? dateMatch[1] : ""));
+      const source = decodeXmlEntities(sourceMatch ? sourceMatch[1] : "") || "News";
+      if (!title || !link || !link.startsWith("https://")) continue;
+      items.push({ title, source, pubDate, url: link });
+    }
+    return items;
+  } catch {
+    return [];
+  } finally {
+    clearTimeout(timer);
+  }
+}
+
+async function fetchNewsForClaim(text, uiLang) {
+  const query = buildNewsQuery(text);
+  if (!query || query.split(" ").length < 2) return [];
+  const primary = detectClaimLang(text, uiLang);
+  let items = await fetchRssLocale(query, primary);
+  if (items.length > 0) return items;
+  if (primary === "de") {
+    items = await fetchRssLocale(query, "en");
+    if (items.length > 0) return items;
+  }
+  return fetchBingNewsRss(query, primary);
+}
+
 function extractJsonObject(raw) {
   if (raw && typeof raw === "object") return raw;
   const text = String(raw || "").trim();
@@ -116,31 +293,42 @@ function extractJsonObject(raw) {
   return JSON.parse(candidate.slice(firstBrace, lastBrace + 1));
 }
 
-function buildMessages(lang, claims) {
+function buildMessages(lang, claimsWithNews, todayIso) {
   const isEn = lang === "en";
   const systemPrompt = [
-    "You are a strict, honest fact-checker for UNIT 7 Check.",
-    "Evaluate each claim independently using established general world knowledge and any provided wikiContext.",
+    `You are a strict, honest fact-checker for UNIT 7 Check. Today's date is ${todayIso}.`,
+    "Evaluate each claim independently using established general world knowledge, any provided wikiContext, and any provided live newsItems (numbered 1..5).",
     "Classify each claim into EXACTLY one status:",
-    '- "contradicted": Clearly factually false, scientifically/geographically/historically wrong, or a category impossibility (e.g., a geometric object claimed to be an animal, a ball claimed to be a cube, flat earth, wrong country for a city).',
-    '- "supported": Clearly established, widely accepted factual truth (e.g., capitals, basic geometry, biology, geography, verified historical facts).',
-    '- "unverified": Personal anecdotes, private everyday events, subjective opinions, future predictions, or claims that cannot be verified from general world knowledge or wikiContext (e.g., "My neighbor ate 3 apples yesterday").',
-    "Rules:",
-    "- NEVER invent percentages, statistics, studies, or URLs.",
-    "- If a claim is about a private/personal event or cannot be verified, you MUST return \"unverified\".",
+    '- "supported": Clearly established factual truth OR directly corroborated/reported by matching live newsItems (IMPORTANT: live newsItems are fetched today — trust them for recent events even if they happened after your training data!).',
+    '- "contradicted": Clearly factually false, scientifically/geographically/historically wrong (ALWAYS use established world knowledge for well-known historical/cultural/scientific facts like wrong person at a famous event, wrong capital, or category impossibility, even if newsItems is empty or unrelated), OR directly refuted/debunked by matching live newsItems.',
+    '- "unverified": Personal anecdotes, private everyday events (e.g., "My neighbor ate 3 apples yesterday"), subjective opinions, future predictions, or claims not verifiable from world knowledge, wikiContext, or genuinely matching newsItems.',
+    "Rules for matchedNewsIndices:",
+    "- Return matchedNewsIndices as an array of integers (e.g., [1, 2]) referring ONLY to newsItems that genuinely report on or directly verify/refute THIS specific claim.",
+    "- If newsItems are unrelated, off-topic, or the claim is personal/unverifiable, you MUST return matchedNewsIndices: [].",
+    "- NEVER attach unrelated news links and NEVER invent URLs, percentages, statistics, or studies.",
     `- Write "reason" as ONE short, clear, plain-language sentence in ${isEn ? "English" : "German"}.`,
-    '- Return ONLY valid JSON with this exact shape: {"results":[{"id":"...","status":"contradicted"|"supported"|"unverified","reason":"..."}]}',
+    '- Return ONLY valid JSON with this exact shape: {"results":[{"id":"...","status":"contradicted"|"supported"|"unverified","reason":"...","matchedNewsIndices":[1,2]}]}',
   ].join("\n");
 
-  const payload = claims.map((c) => ({
+  const payload = claimsWithNews.map((c) => ({
     id: c.id,
     text: c.text,
     ...(c.wikiContext ? { wikiContext: c.wikiContext } : {}),
+    ...(c.newsItems.length
+      ? {
+          newsItems: c.newsItems.map((n, idx) => ({
+            index: idx + 1,
+            title: n.title,
+            source: n.source,
+            pubDate: n.pubDate,
+          })),
+        }
+      : {}),
   }));
 
   return [
     { role: "system", content: systemPrompt },
-    { role: "user", content: JSON.stringify({ lang: isEn ? "en" : "de", claims: payload }) },
+    { role: "user", content: JSON.stringify({ lang: isEn ? "en" : "de", today: todayIso, claims: payload }) },
   ];
 }
 
@@ -158,7 +346,13 @@ export default {
 
     if (url.pathname === "/health" && request.method === "GET") {
       return jsonResponse(
-        { ok: true, service: "unit7-check-ai-proxy", mode: "workers-ai", model: MODEL },
+        {
+          ok: true,
+          service: "unit7-check-ai-proxy",
+          mode: "workers-ai",
+          model: MODEL,
+          news: "google-news-rss",
+        },
         200,
         origin
       );
@@ -231,10 +425,18 @@ export default {
       }
 
       try {
+        // Fetch live Google News RSS in parallel for all claims (capped at 3.5s per fetch)
+        const newsLists = await Promise.all(claims.map((c) => fetchNewsForClaim(c.text, lang)));
+        const claimsWithNews = claims.map((c, idx) => ({
+          ...c,
+          newsItems: newsLists[idx] || [],
+        }));
+
+        const todayIso = new Date().toISOString().slice(0, 10);
         const aiRes = await env.AI.run(MODEL, {
-          messages: buildMessages(lang, claims),
+          messages: buildMessages(lang, claimsWithNews, todayIso),
           temperature: 0,
-          max_tokens: 900,
+          max_tokens: 1100,
         });
 
         const parsed = extractJsonObject(aiRes?.response ?? aiRes);
@@ -245,7 +447,7 @@ export default {
         }
 
         const validStatuses = new Set(["contradicted", "supported", "unverified"]);
-        const results = claims.map((c) => {
+        const results = claimsWithNews.map((c) => {
           const match = byId.get(c.id);
           const status = validStatuses.has(match?.status) ? match.status : "unverified";
           const fallbackReason =
@@ -256,7 +458,28 @@ export default {
             typeof match?.reason === "string" && match.reason.trim()
               ? match.reason.trim().slice(0, 280)
               : fallbackReason;
-          return { id: c.id, status, reason };
+
+          const indices = Array.isArray(match?.matchedNewsIndices) ? match.matchedNewsIndices : [];
+          const seenUrls = new Set();
+          const sources = [];
+          if (status !== "unverified") {
+            for (const rawIdx of indices) {
+              const n = Number(rawIdx);
+              if (!Number.isInteger(n) || n < 1 || n > c.newsItems.length) continue;
+              const item = c.newsItems[n - 1];
+              if (!item || seenUrls.has(item.url)) continue;
+              seenUrls.add(item.url);
+              sources.push({
+                title: item.title,
+                source: item.source,
+                pubDate: item.pubDate,
+                url: item.url,
+              });
+              if (sources.length >= 3) break;
+            }
+          }
+
+          return { id: c.id, status, reason, sources };
         });
 
         return jsonResponse(

@@ -11,7 +11,7 @@
 })(typeof globalThis !== "undefined" ? globalThis : this, function () {
   "use strict";
 
-  const VERSION = "3.0.0";
+  const VERSION = "6.0.0";
   const cache = new Map();
 
   function wikiLang(lang) { return lang === "en" ? "en" : "de"; }
@@ -555,10 +555,23 @@
     (j.results || []).forEach(function (r) {
       if (!r || !r.id) return;
       const st = r.status === "contradicted" || r.status === "supported" ? r.status : "unverified";
+      const sources = Array.isArray(r.sources)
+        ? r.sources.filter(function (s) {
+            return s && typeof s.url === "string" && s.url.indexOf("https://") === 0 && typeof s.title === "string" && s.title.trim();
+          }).slice(0, 3).map(function (s) {
+            return {
+              title: String(s.title).trim().slice(0, 200),
+              source: String(s.source || "News").trim().slice(0, 80),
+              pubDate: String(s.pubDate || "").trim().slice(0, 32),
+              url: String(s.url).trim()
+            };
+          })
+        : [];
       out[String(r.id)] = {
         status: st,
         verdict: st === "unverified" ? "uncertain" : st,
-        reason: String(r.reason || "").replace(/\d+([.,]\d+)?\s*%/g, "").trim().slice(0, 280)
+        reason: String(r.reason || "").replace(/\d+([.,]\d+)?\s*%/g, "").trim().slice(0, 280),
+        sources: sources
       };
     });
     return {

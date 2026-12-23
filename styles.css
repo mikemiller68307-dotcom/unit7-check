@@ -1150,3 +1150,46 @@ select.text-input { appearance: auto; }
   cursor: default;
   pointer-events: none;
 }
+
+/* ===== v6: live news sources inside AI verdict box ===== */
+.news-sources {
+  margin-top: 8px;
+  padding-top: 8px;
+  border-top: 1px solid rgba(255, 255, 255, 0.08);
+}
+.news-sources-head {
+  font-size: 0.78rem;
+  font-weight: 700;
+  color: var(--text-secondary);
+  margin-bottom: 6px;
+}
+.news-source-list {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+.news-source-link {
+  display: block;
+  padding: 6px 8px;
+  border-radius: 8px;
+  background: rgba(255, 255, 255, 0.03);
+  border: 1px solid rgba(255, 255, 255, 0.08);
+  text-decoration: none;
+  color: var(--text);
+  font-size: 0.82rem;
+  line-height: 1.35;
+}
+.news-source-link:hover {
+  border-color: var(--accent);
+}
+.news-source-meta {
+  display: block;
+  font-size: 0.74rem;
+  font-weight: 700;
+  color: var(--accent);
+  margin-bottom: 2px;
+}
+.news-source-title {
+  display: block;
+  color: var(--text);
+}

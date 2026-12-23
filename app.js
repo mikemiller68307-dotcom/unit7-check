@@ -75,7 +75,8 @@
       wikiDiffers: "Die Wikipedia-Beschreibungen von Subjekt und Begriff unterscheiden sich — bitte selbst vergleichen.",
       wikiYearMissing: "Die genannte Jahreszahl taucht im Wikipedia-Artikel nicht auf — bitte selbst prüfen.",
       wikiSource: "Wikipedia",
-      liveToggle: "Live-Faktencheck (Wikipedia + 0 € KI)",
+      liveToggle: "Live-Faktencheck (Wikipedia + News + 0 € KI)",
+      liveNewsLabel: "📰 Live-News-Quellen",
       liveOffline: "Offline — Live-Faktencheck pausiert, nur lokale Prüfung.",
       livePrivacy: "Sendet Aussagen anonym an Wikipedia & UNIT 7 KI-Check (keine Speicherung, abschaltbar).",
       statContradicted: "Widerspruch",
@@ -241,7 +242,8 @@
       wikiDiffers: "The Wikipedia descriptions of subject and term differ — please compare them yourself.",
       wikiYearMissing: "The stated year does not appear in the Wikipedia article — please check yourself.",
       wikiSource: "Wikipedia",
-      liveToggle: "Live fact-check (Wikipedia + free AI)",
+      liveToggle: "Live fact-check (Wikipedia + News + free AI)",
+      liveNewsLabel: "📰 Live news sources",
       liveOffline: "Offline — live fact-check paused, local check only.",
       livePrivacy: "Sends claims anonymously to Wikipedia & UNIT 7 AI check (no storage, toggleable).",
       statContradicted: "Contradicted",
@@ -615,7 +617,7 @@
     const r = currentCheck.ai.results[stmt.id];
     if (!r) return null;
     const st = r.status || (r.verdict === "contradicted" || r.verdict === "supported" ? r.verdict : "unverified");
-    return { status: st, verdict: r.verdict || st, reason: r.reason || "" };
+    return { status: st, verdict: r.verdict || st, reason: r.reason || "", sources: Array.isArray(r.sources) ? r.sources : [] };
   }
 
   function combinedStatus(stmt) {
@@ -678,8 +680,18 @@
     const label = r.status === "supported" ? t("aiSupported") : r.status === "contradicted" ? t("aiContradicted") : t("aiUncertain");
     const cls = r.status === "contradicted" ? " ai-contradicted" : r.status === "supported" ? " ai-supported" : "";
     const sourceTag = ai.source === "proxy" ? t("aiProxyBadge") : (ai.provider + " / " + ai.model);
+    let newsHtml = "";
+    if (r.sources && r.sources.length) {
+      const itemsHtml = r.sources.map(function (src) {
+        const meta = src.pubDate ? src.source + " · " + src.pubDate : src.source;
+        return '<a class="news-source-link" href="' + escapeHtml(src.url) + '" target="_blank" rel="noopener noreferrer">' +
+          '<span class="news-source-meta">' + escapeHtml(meta) + '</span>' +
+          '<span class="news-source-title">' + escapeHtml(src.title) + ' ↗</span></a>';
+      }).join("");
+      newsHtml = '<div class="news-sources"><div class="news-sources-head">' + escapeHtml(t("liveNewsLabel")) + '</div><div class="news-source-list">' + itemsHtml + '</div></div>';
+    }
     return '<div class="ai-result' + cls + '"><strong>' + escapeHtml(icon + label) + ":</strong> " + escapeHtml(r.reason) +
-      ' <span class="muted">(' + escapeHtml(sourceTag) + ")</span></div>";
+      ' <span class="muted">(' + escapeHtml(sourceTag) + ")</span>" + newsHtml + "</div>";
   }
 
   function runCheck(existingReviews) {
