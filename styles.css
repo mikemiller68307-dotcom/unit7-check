@@ -943,15 +943,25 @@ a {
   }
 }
 
-/* ===== v2: iOS header / language button fixes ===== */
+/* ===== v4: iOS header / viewport visibility fixes ===== */
 .app-header {
-  padding-top: max(12px, env(safe-area-inset-top, 0px));
+  position: relative;
+  top: auto;
+  padding-top: 4px;
   overflow: visible;
+}
+@media (display-mode: standalone) {
+  .app-header {
+    padding-top: max(8px, env(safe-area-inset-top, 0px));
+  }
 }
 .header-inner {
   align-items: center;
-  padding-top: 6px;
-  padding-bottom: 10px;
+  padding-top: 8px;
+  padding-bottom: 8px;
+}
+.app-main {
+  padding-top: 14px;
 }
 .brand, .brand-text {
   overflow: visible;
