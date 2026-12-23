@@ -794,7 +794,7 @@
         pills += '<span class="pill pill-unverified">' + escapeHtml(t("flagUnverified")) + "</span>";
       }
       const reasonLine = buildReasonText(stmt);
-      const searchUrl = "https://www.google.com/search?q=" + encodeURIComponent(stmt.text.slice(0, 180));
+      const searchUrl = "https://www.google.com/search?q=" + encodeURIComponent(stmt.text.slice(0, 180) + " -site:youtube.com -site:youtu.be -site:tiktok.com");
       const sid = escapeHtml(stmt.id);
 
       return [
