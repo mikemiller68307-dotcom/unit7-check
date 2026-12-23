@@ -1,11 +1,11 @@
-const CACHE_NAME = "unit7-check-v4b";
+const CACHE_NAME = "unit7-check-v5";
 const ASSETS = [
   "./",
   "./index.html",
-  "./styles.css",
-  "./engine.js",
-  "./factcheck.js",
-  "./app.js",
+  "./styles.css?v=5",
+  "./engine.js?v=5",
+  "./factcheck.js?v=5",
+  "./app.js?v=5",
   "./manifest.webmanifest",
   "./icons/icon-192.png",
   "./icons/icon-512.png",
@@ -32,9 +32,11 @@ self.addEventListener("fetch", (event) => {
   const url = new URL(event.request.url);
   if (url.origin !== self.location.origin) return;
 
+  const isCore = event.request.mode === "navigate" || /\.(?:html|js|css|webmanifest)$/.test(url.pathname) || url.pathname.endsWith("/");
+
   event.respondWith(
     caches.match(event.request).then((cached) => {
-      const fetchPromise = fetch(event.request)
+      const fetchPromise = fetch(event.request, isCore ? { cache: "no-cache" } : undefined)
         .then((response) => {
           if (response && response.status === 200 && response.type === "basic") {
             const copy = response.clone();
@@ -43,9 +45,6 @@ self.addEventListener("fetch", (event) => {
           return response;
         })
         .catch(() => cached);
-      // Network-first for HTML/JS/CSS so updates (e.g. on iPhone) show up right after reload;
-      // fall back to cache when offline.
-      const isCore = event.request.mode === "navigate" || /\.(?:html|js|css|webmanifest)$/.test(url.pathname) || url.pathname.endsWith("/");
       if (isCore) return fetchPromise.then((r) => r || cached);
       return cached || fetchPromise;
     })

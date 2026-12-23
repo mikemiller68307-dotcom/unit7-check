@@ -64,8 +64,7 @@ a {
 
 /* Header */
 .app-header {
-  position: sticky;
-  top: 0;
+  position: static;
   z-index: 40;
   background: rgba(3, 5, 4, 0.92);
   backdrop-filter: blur(12px);
@@ -945,8 +944,7 @@ a {
 
 /* ===== v4: iOS header / viewport visibility fixes ===== */
 .app-header {
-  position: relative;
-  top: auto;
+  position: static;
   padding-top: 4px;
   overflow: visible;
 }
